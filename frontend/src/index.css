@@ -1,0 +1,395 @@
+/* ─── Root & Global ─── */
+:root {
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --bg: #0a0a0b; /* Deep charcoal */
+  --bg-secondary: #111114;
+  --border: rgba(255, 255, 255, 0.05);
+  --accent: #3b82f6;
+  --accent-glow: rgba(59, 130, 246, 0.4);
+  --purple: #8b5cf6;
+  --bg-paper: #111114;
+}
+
+body.light-mode {
+  --bg: #ffffff;
+  --bg-secondary: #f9fafb;
+  --bg-paper: #f9fafb;
+  --text: #4b5563;
+  --text-h: #111827;
+  --border: rgba(0, 0, 0, 0.08);
+}
+
+body.dark-mode {
+  --bg: #0a0a0b;
+  --bg-secondary: #111114;
+  --bg-paper: #111114;
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --border: rgba(255, 255, 255, 0.05);
+}
+
+:root {
+  --sans: 'Inter', system-ui, sans-serif;
+  --heading: 'Outfit', 'Inter', sans-serif;
+  
+  /* Unified timing */
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --duration-fast: 0.2s;
+  --duration-normal: 0.3s;
+  --duration-slow: 0.5s;
+}
+
+body {
+  margin: 0;
+  font: 16px/1.6 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* Smooth scrolling everywhere */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+}
+
+/* ─── Universal Smooth Transitions ─── */
+*, *::before, *::after {
+  transition-timing-function: var(--ease-smooth);
+}
+
+a, button, input, textarea, select {
+  transition: all var(--duration-normal) var(--ease-smooth);
+}
+
+img {
+  transition: transform var(--duration-normal) var(--ease-smooth),
+              filter var(--duration-normal) var(--ease-smooth),
+              opacity var(--duration-normal) var(--ease-smooth);
+}
+
+/* ─── Page Fade-In Animation ─── */
+@keyframes pageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ─── Global Scrollbar ─── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(59, 130, 246, 0.15);
+  border-radius: 10px;
+  transition: background var(--duration-fast) var(--ease-smooth);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(59, 130, 246, 0.35);
+}
+
+/* ─── Premium Grid Background ─── */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background-image: 
+    linear-gradient(to right, rgba(128, 128, 128, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(128, 128, 128, 0.05) 1px, transparent 1px);
+  background-size: 50px 50px;
+  mask-image: radial-gradient(circle at 50% 0%, #000 0%, transparent 100%);
+}
+
+/* ─── Elevated Cards ─── */
+.ele-card {
+  backdrop-filter: blur(12px);
+  border-top: 2px solid var(--accent);
+  border-radius: 0;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,0.1);
+  transition: transform var(--duration-normal) var(--ease-spring),
+              box-shadow var(--duration-normal) var(--ease-smooth),
+              border-color var(--duration-normal) var(--ease-smooth);
+}
+
+.ele-card:hover {
+  transform: translateY(-6px) scale(1.005);
+  box-shadow: 0 20px 40px -10px rgba(59, 130, 246, 0.2);
+  border-top-color: #60a5fa;
+}
+
+.ele-card-glow {
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(59, 130, 246, 0.4) !important;
+  border-radius: 0;
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.1);
+  transition: box-shadow var(--duration-normal) var(--ease-smooth),
+              border-color var(--duration-normal) var(--ease-smooth),
+              transform var(--duration-normal) var(--ease-smooth);
+}
+
+.ele-card-glow:hover {
+  box-shadow: 0 0 40px rgba(59, 130, 246, 0.25);
+  border-color: rgba(59, 130, 246, 0.6) !important;
+}
+
+/* ─── Glowing CTA Button ─── */
+.btn-glow {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+  box-shadow: 0 0 15px rgba(59, 130, 246, 0.4) !important;
+  transition: box-shadow var(--duration-normal) var(--ease-smooth),
+              transform var(--duration-fast) var(--ease-spring) !important;
+  border-radius: 0 !important;
+}
+
+.btn-glow:hover {
+  box-shadow: 0 0 25px rgba(59, 130, 246, 0.6) !important;
+  transform: translateY(-2px);
+}
+
+.btn-glow:active {
+  transform: translateY(0) scale(0.98);
+  transition-duration: 0.1s !important;
+}
+
+/* ─── Dark Inputs ─── */
+.dark-input .MuiInputLabel-root {
+  color: var(--text);
+  font-weight: 500;
+  transition: color var(--duration-normal) var(--ease-smooth);
+}
+
+.dark-input .MuiInputLabel-root.Mui-focused {
+  color: var(--accent) !important;
+}
+
+.dark-input .MuiOutlinedInput-root {
+  color: inherit !important;
+  background: var(--bg-secondary) !important;
+  transition: background var(--duration-normal) var(--ease-smooth),
+              box-shadow var(--duration-normal) var(--ease-smooth);
+}
+
+.dark-input .MuiOutlinedInput-root:hover {
+  background: rgba(128, 128, 128, 0.08) !important;
+}
+
+.dark-input .MuiOutlinedInput-root.Mui-focused {
+  background: rgba(255, 255, 255, 0.06) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.dark-input .MuiOutlinedInput-notchedOutline {
+  border-color: rgba(128, 128, 128, 0.2) !important;
+  transition: border-color var(--duration-normal) var(--ease-smooth) !important;
+}
+
+.dark-input .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline {
+  border-color: rgba(128, 128, 128, 0.4) !important;
+}
+
+.dark-input .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline {
+  border-color: var(--accent) !important;
+  border-width: 2px !important;
+}
+
+/* ─── MUI Chip Smoothness ─── */
+.MuiChip-root {
+  transition: all var(--duration-fast) var(--ease-smooth) !important;
+}
+
+.MuiChip-root:active {
+  transform: scale(0.95);
+}
+
+/* ─── MUI Button Smoothness ─── */
+.MuiButton-root {
+  transition: all var(--duration-normal) var(--ease-smooth) !important;
+}
+
+.MuiIconButton-root {
+  transition: all var(--duration-fast) var(--ease-smooth) !important;
+}
+
+.MuiIconButton-root:active {
+  transform: scale(0.9);
+}
+
+/* ─── MUI Card Global ─── */
+.MuiCard-root {
+  transition: transform var(--duration-normal) var(--ease-spring),
+              box-shadow var(--duration-normal) var(--ease-smooth),
+              border-color var(--duration-normal) var(--ease-smooth) !important;
+}
+
+/* ─── MUI Menu Smoothness ─── */
+.MuiMenu-paper {
+  animation: menuSlideIn 0.2s var(--ease-out) !important;
+}
+
+@keyframes menuSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.MuiMenuItem-root {
+  transition: background var(--duration-fast) var(--ease-smooth),
+              color var(--duration-fast) var(--ease-smooth) !important;
+}
+
+/* ─── Skeleton Pulse ─── */
+.MuiSkeleton-root {
+  animation-duration: 1.8s !important;
+  animation-timing-function: var(--ease-smooth) !important;
+}
+
+/* ─── Toast Animations ─── */
+[data-sonner-toast],
+div[role="status"] {
+  transition: all var(--duration-normal) var(--ease-spring) !important;
+}
+
+/* ─── Quill Editor ─── */
+.quill-container {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 0;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  transition: border-color var(--duration-normal) var(--ease-smooth),
+              box-shadow var(--duration-normal) var(--ease-smooth);
+  margin-top: 8px;
+}
+
+.quill-container:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+}
+
+.ql-toolbar.ql-snow {
+  border: none !important;
+  background: rgba(255, 255, 255, 0.02);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  padding: 8px 12px !important;
+}
+
+.ql-container.ql-snow {
+  border: none !important;
+  max-height: 400px;
+  min-height: 200px;
+  overflow-y: auto;
+}
+
+.ql-editor {
+  color: inherit !important;
+  font-family: var(--sans) !important;
+  font-size: 1rem !important;
+  line-height: 1.6 !important;
+  padding: 16px 20px !important;
+}
+
+.ql-editor::-webkit-scrollbar {
+  width: 6px;
+}
+.ql-editor::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ql-editor::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+.ql-editor::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.ql-editor.ql-blank::before {
+  color: rgba(128, 128, 128, 0.5) !important;
+  font-style: normal !important;
+  left: 20px !important;
+}
+
+.ql-snow .ql-stroke {
+  stroke: rgba(255, 255, 255, 0.5) !important;
+  transition: stroke var(--duration-fast) var(--ease-smooth);
+}
+
+.ql-snow .ql-fill {
+  fill: rgba(255, 255, 255, 0.5) !important;
+  transition: fill var(--duration-fast) var(--ease-smooth);
+}
+
+.ql-snow .ql-picker {
+  color: rgba(255, 255, 255, 0.5) !important;
+}
+
+.ql-snow.ql-toolbar button:hover .ql-stroke,
+.ql-snow.ql-toolbar button.ql-active .ql-stroke {
+  stroke: var(--accent) !important;
+}
+
+.ql-snow.ql-toolbar button:hover .ql-fill,
+.ql-snow.ql-toolbar button.ql-active .ql-fill {
+  fill: var(--accent) !important;
+}
+
+/* ─── Rounded Exceptions (Landing Page) ─── */
+.ele-card-rounded {
+  border-radius: 12px !important;
+}
+.btn-rounded {
+  border-radius: 30px !important;
+}
+
+/* ─── Image Load Transition ─── */
+img[crossorigin] {
+  opacity: 1;
+}
+
+img[crossorigin][loading] {
+  opacity: 0;
+}
+
+/* ─── Focus Rings ─── */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  transition: outline-offset var(--duration-fast) var(--ease-smooth);
+}
+
+/* ─── Selection ─── */
+::selection {
+  background: rgba(59, 130, 246, 0.3);
+  color: #fff;
+}
