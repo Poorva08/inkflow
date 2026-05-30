@@ -49,8 +49,12 @@ const PostDetailPage = () => {
     const fetchPost = async () => {
         setLoading(true);
         try {
+            const token = localStorage.getItem('token');
             const res = await axios.get(
-                `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`
+                `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`,
+                {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {}
+                }
             );
             setPost(res.data);
         } catch (error) {
@@ -193,49 +197,7 @@ const PostDetailPage = () => {
             <Toaster />
             <Navbar />
 
-            <style>{`
-                @keyframes likePopIn {
-                    0% { transform: scale(1); }
-                    30% { transform: scale(1.4); }
-                    60% { transform: scale(0.9); }
-                    100% { transform: scale(1); }
-                }
-
-                @keyframes bookmarkSlide {
-                    0% { transform: translateY(0); }
-                    30% { transform: translateY(-5px); }
-                    60% { transform: translateY(1px); }
-                    100% { transform: translateY(0); }
-                }
-
-                @keyframes ripplePulse {
-                    0% { box-shadow: 0 0 0 0 rgba(59,130,246,0.35); }
-                    70% { box-shadow: 0 0 0 14px rgba(59,130,246,0); }
-                    100% { box-shadow: 0 0 0 0 rgba(59,130,246,0); }
-                }
-
-                @keyframes fadeCountUp {
-                    0% { opacity: 0.4; transform: translateY(3px); }
-                    100% { opacity: 1; transform: translateY(0); }
-                }
-
-                .scroll-content::-webkit-scrollbar {
-                    width: 5px;
-                }
-
-                .scroll-content::-webkit-scrollbar-track {
-                    background: transparent;
-                }
-
-                .scroll-content::-webkit-scrollbar-thumb {
-                    background: rgba(59,130,246,0.2);
-                    border-radius: 10px;
-                }
-
-                .scroll-content::-webkit-scrollbar-thumb:hover {
-                    background: rgba(59,130,246,0.4);
-                }
-            `}</style>
+            <style>{}</style>
 
             <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
                 <Button

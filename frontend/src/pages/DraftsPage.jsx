@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Container, Typography, Card, CardContent, Grid, Chip, IconButton, Skeleton, Button } from '@mui/material';
 import { Edit, Trash2, Clock, CheckCircle, XCircle, FileText, ArrowLeft, Send, Layers } from 'lucide-react';
-import axios from 'axios';
 import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import GlobalBackground from '../components/GlobalBackground';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { postAPI } from '../services/api';
 
 const DraftsPage = () => {
     const navigate = useNavigate();
@@ -21,10 +21,7 @@ const DraftsPage = () => {
     const fetchDrafts = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/user/drafts`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await postAPI.drafts();
             setPosts(res.data);
         } catch (error) {
             toast.error('Failed to load drafts');
@@ -36,10 +33,7 @@ const DraftsPage = () => {
     const handleDelete = async (id) => {
         if (!window.confirm('Delete this draft?')) return;
         try {
-            const token = localStorage.getItem('token');
-            await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/delete/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await postAPI.delete(id);
             toast.success('Draft deleted');
             fetchDrafts();
         } catch (error) {
@@ -49,16 +43,10 @@ const DraftsPage = () => {
 
     const handleSubmit = async (id) => {
         try {
-            const token = localStorage.getItem('token');
             const data = new FormData();
             data.append('status', 'pending');
 
-            await axios.put(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`, data, {
-                headers: { 
-                    Authorization: `Bearer ${token}`,
-                    'Content-Type': 'multipart/form-data'
-                }
-            });
+            await postAPI.update(id, data);
             toast.success('Submitted for moderation');
             fetchDrafts();
         } catch (error) {

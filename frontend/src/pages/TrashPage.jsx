@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Container, Typography, Card, CardContent, Grid, IconButton, Skeleton, Button, Tooltip, Chip } from '@mui/material';
 import { Trash2, RotateCcw, Clock, ArrowLeft, Layers, AlertCircle } from 'lucide-react';
-import axios from 'axios';
 import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import GlobalBackground from '../components/GlobalBackground';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
 import { formatRelativeTime } from '../utils/dateUtils';
+import { postAPI } from '../services/api';
 
 const TrashPage = () => {
     const navigate = useNavigate();
@@ -22,10 +22,7 @@ const TrashPage = () => {
     const fetchTrashPosts = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/user/trash`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await postAPI.trash();
             setPosts(res.data);
         } catch (error) {
             toast.error('Failed to load trash');
@@ -36,10 +33,7 @@ const TrashPage = () => {
 
     const handleRestore = async (id) => {
         try {
-            const token = localStorage.getItem('token');
-            await axios.put(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/restore/${id}`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await postAPI.restore(id);
             toast.success('Post restored');
             setPosts(posts.filter(p => p._id !== id));
         } catch (error) {
@@ -50,10 +44,7 @@ const TrashPage = () => {
     const handlePermanentDelete = async (id) => {
         if (!window.confirm('This action is permanent and cannot be undone. Delete forever?')) return;
         try {
-            const token = localStorage.getItem('token');
-            await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/permanent/${id}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await postAPI.permanentDelete(id);
             toast.success('Post permanently deleted');
             setPosts(posts.filter(p => p._id !== id));
         } catch (error) {

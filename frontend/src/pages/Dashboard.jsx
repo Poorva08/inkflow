@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Container, Typography, Grid, Card, CardContent, CardMedia, Chip, Divider, Skeleton, TextField, InputAdornment, IconButton, Avatar, MenuItem, Select, FormControl } from '@mui/material';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import GlobalBackground from '../components/GlobalBackground';
 import Navbar from '../components/Navbar';
@@ -9,6 +8,7 @@ import { toast, Toaster } from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { Trash2 } from 'lucide-react';
 import { formatRelativeTime } from '../utils/dateUtils';
+import { postAPI, bookmarkAPI, adminAPI } from '../services/api';
 
 const categories = ['Fitness', 'Tech', 'Movies', 'Food', 'Travel', 'Culture', 'Health', 'Business', 'Lifestyle', 'Entertainment'];
 
@@ -32,14 +32,12 @@ const Dashboard = () => {
     const fetchPosts = async () => {
         setLoading(true);
         try {
-            let url = `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts`;
+            let res;
             if (searchQuery) {
-                url = `${url}/search?q=${searchQuery}`;
-            } else if (selectedCategories.length > 0) {
-                url = `${url}?category=${selectedCategories.join(',')}`;
+                res = await postAPI.search(searchQuery);
+            } else {
+                res = await postAPI.getAll(selectedCategories.length > 0 ? selectedCategories.join(',') : undefined);
             }
-
-            const res = await axios.get(url);
             setPosts(res.data);
         } catch (error) {
             console.error('Error fetching posts', error);
@@ -51,10 +49,7 @@ const Dashboard = () => {
     const handleDelete = async (postId) => {
         if (!window.confirm('Are you sure you want to delete this post?')) return;
         try {
-            const token = localStorage.getItem('token');
-            await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/delete/${postId}`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await adminAPI.deletePost(postId);
             toast.success('Post deleted');
             setPosts(posts.filter(p => p._id !== postId));
         } catch (error) {
@@ -508,10 +503,7 @@ const Dashboard = () => {
                                                         size="small"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
-                                                            const token = localStorage.getItem('token');
-                                                            axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/toggle/${post._id}`, {}, {
-                                                                headers: { Authorization: `Bearer ${token}` }
-                                                            }).then(() => toast.success('Bookmark updated'));
+                                                            bookmarkAPI.toggle(post._id).then(() => toast.success('Bookmark updated'));
                                                         }}
                                                         sx={{ color: 'text.secondary', '&:hover': { color: '#3b82f6' } }}
                                                     >

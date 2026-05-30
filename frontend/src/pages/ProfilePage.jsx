@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Container, Typography, Tabs, Tab, Grid, Card, CardContent, CardMedia, IconButton, Button, Skeleton, Chip, Divider, Switch, Avatar, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, TextField } from '@mui/material';
 import { Edit, Trash2, Clock, CheckCircle, XCircle, FileText, Bookmark, RotateCcw, Eye, Settings, LogOut, Moon, Sun, AlertTriangle } from 'lucide-react';
-import axios from 'axios';
 import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate, useLocation } from 'react-router-dom';
 import GlobalBackground from '../components/GlobalBackground';
@@ -11,6 +10,7 @@ import { useAppTheme } from '../context/ThemeContext';
 import { formatRelativeTime } from '../utils/dateUtils';
 import UserAnalytics from '../components/UserAnalytics';
 import { BarChart2 } from 'lucide-react';
+import { postAPI, bookmarkAPI, userAPI } from '../services/api';
 
 const ProfilePage = () => {
     const navigate = useNavigate();
@@ -23,9 +23,10 @@ const ProfilePage = () => {
 
     const [activeTab, setActiveTab] = useState(initialTab);
     const [loading, setLoading] = useState(true);
+    const [userProfile, setUserProfile] = useState(null);
     const [openDeleteModal, setOpenDeleteModal] = useState(false);
     const [deleteConfirmation, setDeleteConfirmation] = useState('');
-    const [isDeleting, setIsDeleting] = useState(false);
+    const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
 
     useEffect(() => {
         const queryParams = new URLSearchParams(location.search);
@@ -47,14 +48,15 @@ const ProfilePage = () => {
     const fetchAllData = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
-            const [postsRes, draftsRes, savedRes, trashRes] = await Promise.all([
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/user/me`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/user/drafts`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/my`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/user/trash`, { headers: { Authorization: `Bearer ${token}` } })
+            const [profileRes, postsRes, draftsRes, savedRes, trashRes] = await Promise.all([
+                userAPI.getProfile(),
+                postAPI.myPosts(),
+                postAPI.drafts(),
+                bookmarkAPI.getMyBookmarks(),
+                postAPI.trash()
             ]);
 
+            setUserProfile(profileRes.data);
             setData({
                 posts: postsRes.data.filter(p => p.status !== 'draft'),
                 drafts: draftsRes.data,
@@ -78,12 +80,11 @@ const ProfilePage = () => {
         if (!isPermanent && !window.confirm('Move this post to trash?')) return;
 
         try {
-            const token = localStorage.getItem('token');
-            const url = isPermanent
-                ? `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/permanent/${id}`
-                : `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/delete/${id}`;
-
-            await axios.delete(url, { headers: { Authorization: `Bearer ${token}` } });
+            if (isPermanent) {
+                await postAPI.permanentDelete(id);
+            } else {
+                await postAPI.delete(id);
+            }
             toast.success(isPermanent ? 'Post permanently deleted' : 'Post moved to trash');
             fetchAllData();
         } catch (error) {
@@ -93,10 +94,7 @@ const ProfilePage = () => {
 
     const handleRestorePost = async (id) => {
         try {
-            const token = localStorage.getItem('token');
-            await axios.put(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/restore/${id}`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await postAPI.restore(id);
             toast.success('Post restored');
             fetchAllData();
         } catch (error) {
@@ -106,10 +104,7 @@ const ProfilePage = () => {
 
     const handleRemoveBookmark = async (postId) => {
         try {
-            const token = localStorage.getItem('token');
-            await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/toggle/${postId}`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await bookmarkAPI.toggle(postId);
             toast.success('Removed from saved stories');
             fetchAllData();
         } catch (error) {
@@ -119,13 +114,10 @@ const ProfilePage = () => {
 
     const handlePublishDraft = async (id) => {
         try {
-            const token = localStorage.getItem('token');
             const formData = new FormData();
             formData.append('status', 'pending');
 
-            await axios.put(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`, formData, {
-                headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'multipart/form-data' }
-            });
+            await postAPI.update(id, formData);
             toast.success('Submitted for moderation');
             fetchAllData();
         } catch (error) {
@@ -134,21 +126,31 @@ const ProfilePage = () => {
     };
 
     const handleDeleteAccount = async () => {
-        if (deleteConfirmation !== 'DELETE') return;
-        setIsDeleting(true);
+        if (deleteConfirmation !== 'REQUEST') return;
+
+        const token = localStorage.getItem('token');
+        if (!token) {
+            toast.error('Please log in again before submitting a deletion request');
+            return;
+        }
+
+        setIsSubmittingRequest(true);
         try {
-            const token = localStorage.getItem('token');
-            await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/users/profile`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
-            toast.success('Account successfully deleted');
-            logout();
-            navigate('/');
-        } catch (error) {
-            toast.error('Failed to delete account');
-        } finally {
-            setIsDeleting(false);
+            const res = await userAPI.requestDeletion();
+            setUserProfile((prevProfile) => ({
+                ...(prevProfile || {}),
+                deletionRequest: res.data.deletionRequest
+            }));
+            toast.success(res.data.message || 'Deletion request submitted');
             setOpenDeleteModal(false);
+            setDeleteConfirmation('');
+        } catch (error) {
+            const status = error.response?.status;
+            const serverMessage = error.response?.data?.message;
+            const message = serverMessage || error.message || 'Failed to submit deletion request';
+            toast.error(status ? `${message} (${status})` : message);
+        } finally {
+            setIsSubmittingRequest(false);
         }
     };
 
@@ -175,6 +177,17 @@ const ProfilePage = () => {
                 }}
             />
         );
+    };
+
+    const getDeletionStatusChip = (status) => {
+        const statusMap = {
+            none: { label: 'None', color: '#64748b', bgcolor: 'rgba(100,116,139,0.12)' },
+            pending: { label: 'Pending', color: '#f59e0b', bgcolor: 'rgba(245,158,11,0.12)' },
+            rejected: { label: 'Rejected', color: '#ef4444', bgcolor: 'rgba(239,68,68,0.12)' },
+            approved: { label: 'Approved', color: '#10b981', bgcolor: 'rgba(16,185,129,0.12)' }
+        };
+        const resolved = statusMap[status] || statusMap.none;
+        return <Chip label={resolved.label} sx={{ bgcolor: resolved.bgcolor, color: resolved.color, fontWeight: 900, borderRadius: 0 }} />;
     };
 
     const EmptyState = ({ message, actionLabel, onAction }) => (
@@ -412,7 +425,7 @@ const ProfilePage = () => {
                         )}
 
                         {activeTab === 5 && (
-                            <Box sx={{ maxWidth: 600 }}>
+                            <Box sx={{ maxWidth: 700 }}>
                                 <Typography variant="h5" sx={{ fontWeight: 800, mb: 4 }}>Theme</Typography>
                                 <Card sx={{ p: 3, borderRadius: 0, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', boxShadow: 'none' }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -433,18 +446,31 @@ const ProfilePage = () => {
 
                                 <Divider sx={{ my: 6 }} />
 
-                                <Typography variant="h5" sx={{ fontWeight: 800, mb: 4, color: '#ef4444' }}>Danger Zone</Typography>
-                                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                                    <Button
-                                        variant="contained"
-                                        color="error"
-                                        startIcon={<Trash2 size={18} />}
-                                        onClick={() => setOpenDeleteModal(true)}
-                                        sx={{ borderRadius: 0, fontWeight: 700, px: 4, py: 1.5, textTransform: 'none', bgcolor: '#ef4444', '&:hover': { bgcolor: '#dc2626' } }}
-                                    >
-                                        Delete Account
-                                    </Button>
-                                </Box>
+                                <Typography variant="h5" sx={{ fontWeight: 800, mb: 4, color: '#ef4444' }}>Account Deletion</Typography>
+                                <Card sx={{ p: 3, borderRadius: 0, bgcolor: 'action.hover', border: '1px solid', borderColor: 'divider', boxShadow: 'none', mb: 3 }}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+                                        <Box>
+                                            <Typography variant="h6" sx={{ fontWeight: 800, mb: 1 }}>Deletion Request Status</Typography>
+                                            <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
+                                                Submit a request to admins for account deletion. Your account remains active until approved.
+                                            </Typography>
+                                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                                                {getDeletionStatusChip(userProfile?.deletionRequest?.status || 'none')}
+                                                {userProfile?.isDeleted && <Chip label="DELETED" sx={{ bgcolor: 'rgba(239,68,68,0.12)', color: '#ef4444', fontWeight: 900, borderRadius: 0 }} />}
+                                            </Box>
+                                        </Box>
+                                        <Button
+                                            variant="contained"
+                                            color="error"
+                                            startIcon={<Trash2 size={18} />}
+                                            onClick={() => setOpenDeleteModal(true)}
+                                            disabled={userProfile?.isDeleted || userProfile?.deletionRequest?.status === 'pending'}
+                                            sx={{ borderRadius: 0, fontWeight: 700, px: 4, py: 1.5, textTransform: 'none', bgcolor: '#ef4444', '&:hover': { bgcolor: '#dc2626' } }}
+                                        >
+                                            {userProfile?.deletionRequest?.status === 'pending' ? 'Request Pending' : 'Request Account Deletion'}
+                                        </Button>
+                                    </Box>
+                                </Card>
                             </Box>
                         )}
                     </Box>
@@ -454,19 +480,19 @@ const ProfilePage = () => {
             {/* Account Deletion Modal */}
             <Dialog
                 open={openDeleteModal}
-                onClose={() => !isDeleting && setOpenDeleteModal(false)}
+                onClose={() => !isSubmittingRequest && setOpenDeleteModal(false)}
                 PaperProps={{ sx: { borderRadius: 0, bgcolor: 'background.paper', backgroundImage: 'none', p: 1 } }}
             >
                 <DialogTitle sx={{ fontWeight: 900, display: 'flex', alignItems: 'center', gap: 1.5, color: '#ef4444' }}>
                     <AlertTriangle size={24} />
-                    Delete Account
+                    Request Account Deletion
                 </DialogTitle>
                 <DialogContent>
                     <DialogContentText sx={{ mb: 3, fontWeight: 600 }}>
-                        Are you sure you want to delete your account? This action is <strong style={{ color: '#ef4444' }}>irreversible</strong> and will permanently delete all your posts, drafts, saved stories, and personal data.
+                        Submit a deletion request for admin review. Your account will remain active until an administrator approves the request.
                     </DialogContentText>
                     <Typography variant="body2" sx={{ mb: 1, fontWeight: 700 }}>
-                        Type <strong style={{ color: '#ef4444' }}>DELETE</strong> to confirm.
+                        Type <strong style={{ color: '#ef4444' }}>REQUEST</strong> to confirm.
                     </Typography>
                     <TextField
                         autoFocus
@@ -474,7 +500,7 @@ const ProfilePage = () => {
                         variant="outlined"
                         value={deleteConfirmation}
                         onChange={(e) => setDeleteConfirmation(e.target.value)}
-                        disabled={isDeleting}
+                        disabled={isSubmittingRequest}
                         sx={{
                             '& .MuiOutlinedInput-root': { borderRadius: 0 },
                         }}
@@ -483,7 +509,7 @@ const ProfilePage = () => {
                 <DialogActions sx={{ px: 3, pb: 3 }}>
                     <Button
                         onClick={() => setOpenDeleteModal(false)}
-                        disabled={isDeleting}
+                        disabled={isSubmittingRequest}
                         sx={{ borderRadius: 0, fontWeight: 700, color: 'text.secondary' }}
                     >
                         Cancel
@@ -492,10 +518,10 @@ const ProfilePage = () => {
                         onClick={handleDeleteAccount}
                         variant="contained"
                         color="error"
-                        disabled={deleteConfirmation !== 'DELETE' || isDeleting}
+                        disabled={deleteConfirmation !== 'REQUEST' || isSubmittingRequest}
                         sx={{ borderRadius: 0, fontWeight: 700 }}
                     >
-                        {isDeleting ? 'Deleting...' : 'Permanently Delete'}
+                        {isSubmittingRequest ? 'Submitting...' : 'Send Request'}
                     </Button>
                 </DialogActions>
             </Dialog>

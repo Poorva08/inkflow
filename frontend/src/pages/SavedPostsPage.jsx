@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Container, Typography, Grid, Card, CardContent, CardMedia, Skeleton, Button, IconButton } from '@mui/material';
 import { Bookmark, Eye, Heart, Clock, ArrowLeft, Trash2 } from 'lucide-react';
-import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { toast, Toaster } from 'react-hot-toast';
 import GlobalBackground from '../components/GlobalBackground';
 import Navbar from '../components/Navbar';
+import { bookmarkAPI } from '../services/api';
 
 const SavedPostsPage = () => {
     const navigate = useNavigate();
@@ -19,10 +19,7 @@ const SavedPostsPage = () => {
     const fetchBookmarks = async () => {
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/my`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await bookmarkAPI.getMyBookmarks();
             setPosts(res.data);
         } catch (error) {
             toast.error('Failed to load saved posts');
@@ -33,10 +30,7 @@ const SavedPostsPage = () => {
 
     const handleRemove = async (postId) => {
         try {
-            const token = localStorage.getItem('token');
-            await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/toggle/${postId}`, {}, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await bookmarkAPI.toggle(postId);
             toast.success('Removed from bookmarks');
             fetchBookmarks();
         } catch (error) {

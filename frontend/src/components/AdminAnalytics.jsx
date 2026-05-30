@@ -3,7 +3,7 @@ import { Box, Grid, Card, Typography, Skeleton, useTheme, Avatar, Chip } from '@
 import { AreaChart, Area, PieChart, Pie, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import { Users, FileText, AlertTriangle, MessageSquare, ShieldAlert, Activity, CheckCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import axios from 'axios';
+import { analyticsAPI } from '../services/api';
 
 const GlassCard = ({ children, sx = {} }) => (
     <Card sx={{
@@ -78,10 +78,7 @@ const AdminAnalytics = () => {
 
     const fetchAdminAnalytics = async () => {
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/analytics/admin`, {
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            const res = await analyticsAPI.getAdminAnalytics();
             setData(res.data);
         } catch (error) {
             console.error('Failed to fetch admin analytics');

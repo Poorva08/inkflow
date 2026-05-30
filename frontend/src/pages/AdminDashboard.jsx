@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Container, Paper, Typography, Grid, Card, CardMedia, Button, Chip, TextField, IconButton, Skeleton, Divider, Tabs, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip } from '@mui/material';
+import { Box, Container, Paper, Typography, Grid, Card, CardMedia, Button, Chip, TextField, IconButton, Skeleton, Divider, Tabs, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions } from '@mui/material';
 import { ShieldCheck, XCircle, AlertTriangle, Trash2, Users, FileText, CheckCircle, Layers, ExternalLink, RefreshCw, BarChart3 } from 'lucide-react';
 import AdminAnalytics from '../components/AdminAnalytics';
-import axios from 'axios';
 import { toast, Toaster } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import GlobalBackground from '../components/GlobalBackground';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../context/AuthContext';
+import { adminAPI, reportAPI } from '../services/api';
 
 const AdminDashboard = () => {
     const navigate = useNavigate();
@@ -16,15 +16,37 @@ const AdminDashboard = () => {
     const [pendingPosts, setPendingPosts] = useState([]);
     const [reports, setReports] = useState([]);
     const [trashPosts, setTrashPosts] = useState([]);
+    const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [modComments, setModComments] = useState({});
     const [activeRejectId, setActiveRejectId] = useState(null);
     const [activeTab, setActiveTab] = useState(0);
+    const [confirmDialog, setConfirmDialog] = useState({ open: false, title: '', message: '', action: null, userId: null, userName: '' });
+
+    const pendingReports = reports.filter((report) => report.status === 'pending' && report.targetId && !report.targetId.isDeleted);
 
     const stripHtml = (html) => {
         if (!html) return '';
         const doc = new DOMParser().parseFromString(html, 'text/html');
         return doc.body.textContent || "";
+    };
+
+    const getDeletionStatusChip = (status) => {
+        const statusMap = {
+            none: { label: 'None', color: '#64748b', bgcolor: 'rgba(100,116,139,0.12)' },
+            pending: { label: 'Pending', color: '#f59e0b', bgcolor: 'rgba(245,158,11,0.12)' },
+            rejected: { label: 'Rejected', color: '#ef4444', bgcolor: 'rgba(239,68,68,0.12)' },
+            approved: { label: 'Approved', color: '#10b981', bgcolor: 'rgba(16,185,129,0.12)' }
+        };
+        const resolved = statusMap[status] || statusMap.none;
+        return <Chip label={resolved.label} sx={{ bgcolor: resolved.bgcolor, color: resolved.color, fontWeight: 900, borderRadius: 0, mr: 1 }} />;
+    };
+
+    const getAccountStatusChip = (user) => {
+        if (user.isDeleted) {
+            return <Chip label="Deleted" sx={{ bgcolor: 'rgba(239,68,68,0.12)', color: '#ef4444', fontWeight: 900, borderRadius: 0 }} />;
+        }
+        return <Chip label="Active" sx={{ bgcolor: 'rgba(16,185,129,0.12)', color: '#10b981', fontWeight: 900, borderRadius: 0 }} />;
     };
 
     useEffect(() => {
@@ -36,20 +58,60 @@ const AdminDashboard = () => {
     }, [user]);
 
     const fetchData = async () => {
+        console.log('AdminDashboard: fetchData called');
         setLoading(true);
         try {
-            const token = localStorage.getItem('token');
-            const [statsRes, pendingRes, reportsRes, trashRes] = await Promise.all([
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/dashboard-stats`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/pending-posts`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/reports/admin/all`, { headers: { Authorization: `Bearer ${token}` } }),
-                axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/trash`, { headers: { Authorization: `Bearer ${token}` } })
+            const results = await Promise.allSettled([
+                adminAPI.getDashboardStats(),
+                adminAPI.getPendingPosts(),
+                reportAPI.getAll(),
+                adminAPI.getTrash(),
+                adminAPI.getUsers()
             ]);
-            setStats(statsRes.data);
-            setPendingPosts(pendingRes.data);
-            setReports(reportsRes.data);
-            setTrashPosts(trashRes.data);
+            
+            console.log('AdminDashboard: API results:', results.map((r, i) => ({ index: i, status: r.status })));
+            
+            if (results[0].status === 'fulfilled') {
+                console.log('Dashboard stats loaded:', results[0].value.data);
+                setStats(results[0].value.data);
+            } else {
+                console.error('Dashboard stats failed:', results[0].reason);
+                toast.error('Failed to load dashboard stats');
+            }
+            
+            if (results[1].status === 'fulfilled') {
+                console.log('Pending posts loaded:', results[1].value.data.length, 'posts');
+                setPendingPosts(results[1].value.data);
+            } else {
+                console.error('Pending posts failed:', results[1].reason);
+                toast.error('Failed to load pending posts');
+            }
+            
+            if (results[2].status === 'fulfilled') {
+                console.log('Reports loaded:', results[2].value.data.length, 'reports');
+                setReports(results[2].value.data);
+            } else {
+                console.error('Reports failed:', results[2].reason);
+                toast.error('Failed to load reports');
+            }
+            
+            if (results[3].status === 'fulfilled') {
+                console.log('Trash posts loaded:', results[3].value.data.length, 'posts');
+                setTrashPosts(results[3].value.data);
+            } else {
+                console.error('Trash posts failed:', results[3].reason);
+                toast.error('Failed to load trash posts');
+            }
+
+            if (results[4].status === 'fulfilled') {
+                console.log('Users loaded:', results[4].value.data.length, 'users');
+                setUsers(results[4].value.data);
+            } else {
+                console.error('Users failed:', results[4].reason);
+                toast.error('Failed to load users');
+            }
         } catch (error) {
+            console.error('General error:', error);
             toast.error('Failed to load admin data');
         } finally {
             setLoading(false);
@@ -58,9 +120,11 @@ const AdminDashboard = () => {
 
     const handleModeration = async (id, status) => {
         try {
-            const token = localStorage.getItem('token');
-            const endpoint = `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/${status}/${id}`;
-            await axios.post(endpoint, { moderationComment: modComments[id] || '' }, { headers: { Authorization: `Bearer ${token}` } });
+            if (status === 'approve') {
+                await adminAPI.approvePost(id, modComments[id] || '');
+            } else {
+                await adminAPI.rejectPost(id, modComments[id] || '');
+            }
             toast.success(`Post ${status === 'approve' ? 'approved' : 'rejected'}`);
             fetchData(); // Refresh
         } catch (error) {
@@ -70,14 +134,44 @@ const AdminDashboard = () => {
 
     const handleReportAction = async (reportId, action) => {
         try {
-            const token = localStorage.getItem('token');
             if (action === 'delete') {
                 if (!window.confirm('Are you sure you want to delete this content?')) return;
-                await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/reports/admin/${reportId}/content`, { headers: { Authorization: `Bearer ${token}` } });
+            }
+
+            const nextStatus = action === 'delete' ? 'resolved' : action;
+            setReports((currentReports) =>
+                currentReports.map((report) =>
+                    report._id === reportId ? { ...report, status: nextStatus } : report
+                )
+            );
+
+            if (action === 'delete') {
+                await reportAPI.deleteContent(reportId);
                 toast.success('Content deleted');
             } else {
-                await axios.put(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/reports/admin/${reportId}/status`, { status: action }, { headers: { Authorization: `Bearer ${token}` } });
+                await reportAPI.updateStatus(reportId, action);
                 toast.success(`Report marked as ${action}`);
+            }
+            fetchData();
+        } catch (error) {
+            setReports((currentReports) =>
+                currentReports.map((report) =>
+                    report._id === reportId ? { ...report, status: 'pending' } : report
+                )
+            );
+            toast.error('Action failed');
+        }
+    };
+
+    const handleTrashAction = async (postId, action) => {
+        try {
+            if (action === 'restore') {
+                await adminAPI.restorePost(postId);
+                toast.success('Post restored');
+            } else if (action === 'delete') {
+                if (!window.confirm('Permanently delete this post?')) return;
+                await adminAPI.permanentDelete(postId);
+                toast.success('Post permanently deleted');
             }
             fetchData();
         } catch (error) {
@@ -85,20 +179,50 @@ const AdminDashboard = () => {
         }
     };
 
-    const handleTrashAction = async (postId, action) => {
+    const openConfirmDialog = (action, user) => {
+        const actionMap = {
+            approve: {
+                title: 'Approve deletion request',
+                message: `Approve ${user.name}'s deletion request? This will soft delete the account.`,
+            },
+            reject: {
+                title: 'Reject deletion request',
+                message: `Reject ${user.name}'s deletion request? The account will remain active.`,
+            },
+            delete: {
+                title: 'Soft delete user',
+                message: `Soft delete ${user.name}'s account? Their content will remain with author anonymization.`,
+            }
+        };
+
+        setConfirmDialog({
+            open: true,
+            title: actionMap[action].title,
+            message: actionMap[action].message,
+            action,
+            userId: user._id,
+            userName: user.name,
+        });
+    };
+
+    const executeUserAction = async () => {
+        const { action, userId } = confirmDialog;
         try {
-            const token = localStorage.getItem('token');
-            if (action === 'restore') {
-                await axios.post(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/restore/${postId}`, {}, { headers: { Authorization: `Bearer ${token}` } });
-                toast.success('Post restored');
+            if (action === 'approve') {
+                await adminAPI.approveDeletion(userId);
+                toast.success('Deletion request approved');
+            } else if (action === 'reject') {
+                await adminAPI.rejectDeletion(userId);
+                toast.success('Deletion request rejected');
             } else if (action === 'delete') {
-                if (!window.confirm('Permanently delete this post?')) return;
-                await axios.delete(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/admin/permanent/${postId}`, { headers: { Authorization: `Bearer ${token}` } });
-                toast.success('Post permanently deleted');
+                await adminAPI.deleteUser(userId);
+                toast.success('User account soft deleted');
             }
             fetchData();
         } catch (error) {
-            toast.error('Action failed');
+            toast.error('User action failed');
+        } finally {
+            setConfirmDialog({ open: false, title: '', message: '', action: null, userId: null, userName: '' });
         }
     };
 
@@ -134,8 +258,9 @@ const AdminDashboard = () => {
                     }}
                 >
                     <Tab label={`Moderation Queue (${pendingPosts.length})`} icon={<ShieldCheck size={18} />} iconPosition="start" />
-                    <Tab label={`User Reports (${reports.filter(r => r.status === 'pending').length})`} icon={<AlertTriangle size={18} />} iconPosition="start" />
+                    <Tab label={`User Reports (${pendingReports.length})`} icon={<AlertTriangle size={18} />} iconPosition="start" />
                     <Tab label={`Trash (${trashPosts.length})`} icon={<Trash2 size={18} />} iconPosition="start" />
+                    <Tab label={`Manage Users (${users.filter(user => user.deletionRequest?.status === 'pending').length})`} icon={<Users size={18} />} iconPosition="start" />
                     <Tab label="Platform Analytics" icon={<BarChart3 size={18} />} iconPosition="start" />
                 </Tabs>
 
@@ -266,8 +391,8 @@ const AdminDashboard = () => {
                                     [1, 2, 3].map(i => (
                                         <TableRow key={i}><TableCell colSpan={5}><Skeleton height={50} /></TableCell></TableRow>
                                     ))
-                                ) : reports.filter(r => r.status === 'pending' && r.targetId && !r.targetId.isDeleted).length > 0 ? (
-                                    reports.filter(r => r.status === 'pending' && r.targetId && !r.targetId.isDeleted).map((report) => (
+                                ) : pendingReports.filter(r => r.targetId && !r.targetId.isDeleted).length > 0 ? (
+                                    pendingReports.filter(r => r.targetId && !r.targetId.isDeleted).map((report) => (
                                         <TableRow key={report._id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
                                             <TableCell>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -403,10 +528,112 @@ const AdminDashboard = () => {
                             </Box>
                         )}
                     </Grid>
+                ) : activeTab === 3 ? (
+                    <Paper sx={{ borderRadius: 0, bgcolor: 'transparent', border: '1px solid', borderColor: 'divider', boxShadow: 'none', overflow: 'hidden' }}>
+                        <Table>
+                            <TableHead sx={{ bgcolor: 'action.hover' }}>
+                                <TableRow>
+                                    <TableCell sx={{ fontWeight: 800 }}>Name</TableCell>
+                                    <TableCell sx={{ fontWeight: 800 }}>Email</TableCell>
+                                    <TableCell sx={{ fontWeight: 800 }}>Role</TableCell>
+                                    <TableCell sx={{ fontWeight: 800 }}>Account Status</TableCell>
+                                    <TableCell sx={{ fontWeight: 800 }}>Deletion Request</TableCell>
+                                    <TableCell sx={{ fontWeight: 800 }}>Actions</TableCell>
+                                </TableRow>
+                            </TableHead>
+                            <TableBody>
+                                {loading ? (
+                                    [1,2,3,4].map((i) => (
+                                        <TableRow key={i}>
+                                            <TableCell colSpan={6}><Skeleton height={36} /></TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : users.length > 0 ? (
+                                    users.map((user) => (
+                                        <TableRow key={user._id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
+                                            <TableCell>
+                                                <Typography sx={{ fontWeight: 800 }}>{user.name}</Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Typography sx={{ color: 'text.secondary' }}>{user.email}</Typography>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Chip label={user.role.toUpperCase()} sx={{ bgcolor: 'rgba(59,130,246,0.12)', color: 'primary.main', fontWeight: 800, borderRadius: 0 }} />
+                                            </TableCell>
+                                            <TableCell>{getAccountStatusChip(user)}</TableCell>
+                                            <TableCell>
+                                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start' }}>
+                                                    {getDeletionStatusChip(user.deletionRequest?.status || 'none')}
+                                                    {user.deletionRequest?.requestedAt && !user.isDeleted && (
+                                                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                                                            Requested {new Date(user.deletionRequest.requestedAt).toLocaleDateString()}
+                                                        </Typography>
+                                                    )}
+                                                </Box>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                                                    {user.deletionRequest?.status === 'pending' ? (
+                                                        <>
+                                                            <Button
+                                                                size="small"
+                                                                variant="contained"
+                                                                sx={{ bgcolor: '#10b981', '&:hover': { bgcolor: '#059669' }, borderRadius: 0, fontWeight: 700 }}
+                                                                onClick={() => openConfirmDialog('approve', user)}
+                                                            >
+                                                                Approve Delete
+                                                            </Button>
+                                                            <Button
+                                                                size="small"
+                                                                variant="outlined"
+                                                                color="error"
+                                                                sx={{ borderRadius: 0, fontWeight: 700 }}
+                                                                onClick={() => openConfirmDialog('reject', user)}
+                                                            >
+                                                                Reject
+                                                            </Button>
+                                                        </>
+                                                    ) : (
+                                                        <Button
+                                                            size="small"
+                                                            variant="outlined"
+                                                            color="error"
+                                                            disabled={user.isDeleted}
+                                                            sx={{ borderRadius: 0, fontWeight: 700 }}
+                                                            onClick={() => openConfirmDialog('delete', user)}
+                                                        >
+                                                            {user.isDeleted ? 'Deleted' : 'Delete User'}
+                                                        </Button>
+                                                    )}
+                                                </Box>
+                                            </TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={6} align="center" sx={{ py: 6 }}>
+                                            <Typography sx={{ color: 'text.secondary', fontStyle: 'italic' }}>No registered users found.</Typography>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </Paper>
                 ) : (
                     <AdminAnalytics stats={stats} />
                 )}
             </Container>
+
+            <Dialog open={confirmDialog.open} onClose={() => setConfirmDialog({ open: false, title: '', message: '', action: null, userId: null, userName: '' })} PaperProps={{ sx: { borderRadius: 0, bgcolor: 'background.paper', backgroundImage: 'none', p: 1 } }}>
+                <DialogTitle sx={{ fontWeight: 900 }}>{confirmDialog.title}</DialogTitle>
+                <DialogContent>
+                    <DialogContentText sx={{ fontWeight: 600 }}>{confirmDialog.message}</DialogContentText>
+                </DialogContent>
+                <DialogActions sx={{ px: 3, pb: 3 }}>
+                    <Button onClick={() => setConfirmDialog({ open: false, title: '', message: '', action: null, userId: null, userName: '' })} sx={{ borderRadius: 0, fontWeight: 700, color: 'text.secondary' }}>Cancel</Button>
+                    <Button onClick={executeUserAction} variant="contained" color="error" sx={{ borderRadius: 0, fontWeight: 700 }}>Confirm</Button>
+                </DialogActions>
+            </Dialog>
         </GlobalBackground>
     );
 };

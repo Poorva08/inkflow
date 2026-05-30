@@ -13,12 +13,10 @@ const RegisterPage = () => {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     const [loading, setLoading] = useState(false);
-    const [usernameChecking, setUsernameChecking] = useState(false);
-    const [usernameAvailable, setUsernameAvailable] = useState(null);
+
 
     const [formData, setFormData] = useState({
         name: '',
-        username: '',
         email: '',
         otp: '',
         password: '',
@@ -33,35 +31,7 @@ const RegisterPage = () => {
         { regex: /[^A-Za-z0-9]/, label: 'At least one special symbol' },
     ];
 
-    const validateUsername = (username) => {
-        if (!username) return false;
-        if (username.length < 3 || username.length > 30) return false;
-        return /^[a-z0-9_-]+$/.test(username);
-    };
 
-    const checkUsernameAvailability = async (username) => {
-        if (!validateUsername(username)) {
-            setUsernameAvailable(false);
-            return;
-        }
-
-        setUsernameChecking(true);
-        try {
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/auth/check-username?username=${username}`);
-            setUsernameAvailable(res.data.available);
-        } catch (error) {
-            setUsernameAvailable(null);
-        } finally {
-            setUsernameChecking(false);
-        }
-    };
-
-    const handleUsernameChange = (e) => {
-        const value = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '');
-        setFormData({ ...formData, username: value });
-        if (value) checkUsernameAvailability(value);
-        else setUsernameAvailable(null);
-    };
 
     const validateEmail = (email) => {
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -86,9 +56,6 @@ const RegisterPage = () => {
 
     const handleSendOTP = async () => {
         if (!formData.name) return toast.error('Full name is required');
-        if (!formData.username) return toast.error('Username is required');
-        if (!validateUsername(formData.username)) return toast.error('Username can only contain lowercase letters, numbers, underscores, and hyphens (3-30 characters)');
-        if (usernameAvailable === false) return toast.error('Username is already taken');
         if (!formData.email) return toast.error('Email is required');
         if (!validateEmail(formData.email)) return toast.error('Please enter a valid email address containing @ and .');
         setLoading(true);
@@ -185,18 +152,6 @@ const RegisterPage = () => {
                                     className="dark-input"
                                     value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})}
                                 />
-                                <Box sx={{ mb: 3 }}>
-                                    <TextField 
-                                        fullWidth label="Username" sx={{ mb: 1 }}
-                                        className="dark-input"
-                                        value={formData.username} 
-                                        onChange={handleUsernameChange}
-                                        disabled={usernameChecking}
-                                        helperText={usernameAvailable === true ? '✓ Username available' : usernameAvailable === false ? '✗ Username taken' : formData.username && !validateUsername(formData.username) ? 'Only lowercase, numbers, _, - (3-30 chars)' : ''}
-                                        error={usernameAvailable === false || (formData.username && !validateUsername(formData.username))}
-                                        FormHelperTextProps={{ sx: { color: usernameAvailable === true ? '#10b981' : usernameAvailable === false ? '#ef4444' : 'inherit' } }}
-                                    />
-                                </Box>
                                 <TextField 
                                     fullWidth label="Email Address" sx={{ mb: 4 }}
                                     className="dark-input"
@@ -204,7 +159,7 @@ const RegisterPage = () => {
                                 />
                                 <Button 
                                     fullWidth variant="contained" size="large" 
-                                    onClick={handleSendOTP} disabled={loading || usernameAvailable === false || usernameChecking}
+                                    onClick={handleSendOTP} disabled={loading}
                                     className="btn-glow"
                                     endIcon={<Send size={18} />}
                                     sx={{ py: 1.5, borderRadius: 0, fontWeight: 700, textTransform: 'none' }}
