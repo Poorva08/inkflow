@@ -1,16 +1,12 @@
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const Post = require('../models/Post');
+const Comment = require('../models/Comment');
 
-// Get Profile Details
-exports.getProfile = async (req, res) => {
+const getProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user.id)
-            .select('-password')
-            .populate({
-                path: 'bookmarks',
-                populate: { path: 'author', select: 'name' }
-            });
-        
+        const user = await User.findById(req.user.id).select('-password')
+            .populate({ path: 'bookmarks', populate: { path: 'author', select: 'name' } });
         if (!user) return res.status(404).json({ message: 'User not found' });
         res.status(200).json(user);
     } catch (error) {
@@ -18,8 +14,7 @@ exports.getProfile = async (req, res) => {
     }
 };
 
-// Update Profile
-exports.updateProfile = async (req, res) => {
+const updateProfile = async (req, res) => {
     try {
         const { name, avatar } = req.body;
         const user = await User.findById(req.user.id);
@@ -32,22 +27,18 @@ exports.updateProfile = async (req, res) => {
     }
 };
 
-// Get User Notifications
-exports.getNotifications = async (req, res) => {
+const getNotifications = async (req, res) => {
     try {
         const notifications = await Notification.find({ recipient: req.user.id })
-            .populate('sender', 'name avatar')
-            .populate('postId', 'title')
-            .sort({ createdAt: -1 })
-            .limit(20);
+            .populate('sender', 'name avatar').populate('postId', 'title')
+            .sort({ createdAt: -1 }).limit(20);
         res.status(200).json(notifications);
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
 };
 
-// Mark Notification as Read
-exports.markNotificationRead = async (req, res) => {
+const markNotificationRead = async (req, res) => {
     try {
         await Notification.findByIdAndUpdate(req.params.id, { isRead: true });
         res.status(200).json({ message: 'Notification marked as read' });
@@ -56,8 +47,7 @@ exports.markNotificationRead = async (req, res) => {
     }
 };
 
-// Mark All as Read
-exports.markAllNotificationsRead = async (req, res) => {
+const markAllNotificationsRead = async (req, res) => {
     try {
         await Notification.updateMany({ recipient: req.user.id, isRead: false }, { isRead: true });
         res.status(200).json({ message: 'All notifications marked as read' });
@@ -66,21 +56,63 @@ exports.markAllNotificationsRead = async (req, res) => {
     }
 };
 
-// Delete Account
-exports.deleteAccount = async (req, res) => {
+const submitDeletionRequest = async (req, res) => {
     try {
-        const userId = req.user.id;
-        const Post = require('../models/Post');
-        const Comment = require('../models/Comment');
-        
-        // Cascade delete all data associated with the user
-        await Post.deleteMany({ author: userId });
-        await Comment.deleteMany({ author: userId });
-        await Notification.deleteMany({ $or: [{ sender: userId }, { recipient: userId }] });
-        await User.findByIdAndDelete(userId);
-        
-        res.status(200).json({ message: 'Account and associated data deleted successfully' });
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+        if (user.isDeleted || user.deletionRequest?.status === 'approved') {
+            return res.status(400).json({ message: 'Your account has already been deleted' });
+        }
+        if (user.deletionRequest?.status === 'pending') {
+            return res.status(200).json({
+                message: 'Your deletion request is already pending review',
+                deletionRequest: user.deletionRequest,
+            });
+        }
+        user.deletionRequest = {
+            status: 'pending',
+            requestedAt: new Date(),
+        };
+        await user.save();
+
+        res.status(200).json({
+            message: 'Deletion request submitted. An admin will review it shortly.',
+            deletionRequest: user.deletionRequest,
+        });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
+};
+
+const deleteAccount = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) return res.status(404).json({ message: 'User not found' });
+        if (user.isDeleted || user.deletionRequest?.status === 'approved') {
+            return res.status(400).json({ message: 'Your account is already deleted' });
+        }
+
+        user.deletionRequest = {
+            status: 'pending',
+            requestedAt: new Date(),
+        };
+        await user.save();
+
+        res.status(200).json({
+            message: 'Deletion request submitted. An admin will review it shortly.',
+            deletionRequest: user.deletionRequest,
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Server error', error: error.message });
+    }
+};
+
+module.exports = {
+    getProfile,
+    updateProfile,
+    getNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    submitDeletionRequest,
+    deleteAccount,
 };

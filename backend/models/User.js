@@ -29,6 +29,25 @@ const UserSchema = new mongoose.Schema({
         type: Boolean,
         default: false,
     },
+    deletionRequest: {
+        status: {
+            type: String,
+            enum: ['none', 'pending', 'rejected', 'approved'],
+            default: 'none',
+        },
+        requestedAt: {
+            type: Date,
+            default: null,
+        },
+    },
+    isDeleted: {
+        type: Boolean,
+        default: false,
+    },
+    deletedAt: {
+        type: Date,
+        default: null,
+    },
     bookmarks: [{
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Post'

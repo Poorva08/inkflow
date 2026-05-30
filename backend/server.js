@@ -94,22 +94,15 @@ app.get('/', (req, res) => {
     res.send('InkFlow API is running...');
 });
 
-// Import Routes
-const authRoutes = require('./routes/authRoutes');
-const postRoutes = require('./routes/postRoutes');
-const adminRoutes = require('./routes/adminRoutes');
-const userRoutes = require('./routes/userRoutes');
-const bookmarkRoutes = require('./routes/bookmarkRoutes');
-
-// Use Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/posts', postRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/bookmarks', bookmarkRoutes);
-app.use('/api/comments', require('./routes/commentRoutes'));
-app.use('/api/reports', require('./routes/reportRoutes'));
-app.use('/api/analytics', require('./routes/analyticsRoutes'));
+// Import Routes (Consolidated)
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/posts', require('./routes/posts'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/bookmarks', require('./routes/bookmarks'));
+app.use('/api/comments', require('./routes/comments'));
+app.use('/api/reports', require('./routes/reports'));
+app.use('/api/analytics', require('./routes/analytics'));
 
 // Global Error Handler
 app.use((err, req, res, next) => {
