@@ -70,7 +70,10 @@ const EditPostPage = () => {
 
     const fetchPost = async () => {
         try {
-            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`);
+            const token = localStorage.getItem('token');
+            const res = await axios.get(`${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/posts/${id}`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
             const post = res.data;
             setFormData({
                 title: post.title,
@@ -199,16 +202,16 @@ const EditPostPage = () => {
                 <Button 
                     startIcon={<ArrowLeft size={18}/>} 
                     onClick={() => navigate('/my-posts')} 
-                    sx={{ mb: 4, color: 'rgba(255,255,255,0.4)', fontWeight: 600, textTransform: 'none', '&:hover': { color: '#fff' } }}
+                    sx={{ mb: 4, color: 'text.secondary', fontWeight: 600, textTransform: 'none', '&:hover': { color: 'text.primary' } }}
                 >
                     Back to My Stories
                 </Button>
 
-                <Box className="ele-card-glow" sx={{ p: { xs: 3, md: 4 }, borderRadius: 0, bgcolor: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.05)' }}>
-                    <Typography variant="h4" sx={{ fontWeight: 900, color: '#fff', mb: 1, letterSpacing: '-0.04em' }}>
+                <Box className="ele-card-glow" sx={{ p: { xs: 3, md: 4 }, borderRadius: 0, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+                    <Typography variant="h4" sx={{ fontWeight: 900, color: 'text.primary', mb: 1, letterSpacing: '-0.04em' }}>
                         Edit Your Story
                     </Typography>
-                    <Typography sx={{ color: 'rgba(255,255,255,0.4)', mb: 6, fontSize: '1rem' }}>
+                    <Typography sx={{ color: 'text.secondary', mb: 6, fontSize: '1rem' }}>
                         Refine your content and update your audience.
                     </Typography>
 
@@ -223,8 +226,8 @@ const EditPostPage = () => {
                             />
                         </Grid>
                         <Grid size={{ xs: 12 }}>
-                            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', mb: 1.5, display: 'block', fontWeight: 700 }}>
-                                CATEGORIES <Typography component="span" sx={{ color: 'rgba(255,255,255,0.25)', fontWeight: 500, fontSize: '0.72rem' }}>(select one or more)</Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 1.5, display: 'block', fontWeight: 700 }}>
+                                CATEGORIES <Typography component="span" sx={{ color: 'text.disabled', fontWeight: 500, fontSize: '0.72rem' }}>(select one or more)</Typography>
                             </Typography>
                             <Box sx={{
                                 display: 'flex',
@@ -251,14 +254,14 @@ const EditPostPage = () => {
                                                 letterSpacing: '0.02em',
                                                 cursor: 'pointer',
                                                 border: '1px solid',
-                                                borderColor: isSelected ? '#3b82f6' : 'rgba(255,255,255,0.12)',
-                                                bgcolor: isSelected ? 'rgba(59,130,246,0.15)' : 'rgba(255,255,255,0.03)',
-                                                color: isSelected ? '#3b82f6' : 'rgba(255,255,255,0.5)',
-                                                transition: 'all 0.2s ease',
+                                                borderColor: isSelected ? 'primary.main' : 'divider',
+                                                bgcolor: isSelected ? 'rgba(59,130,246,0.15)' : 'action.hover',
+                                                color: isSelected ? 'primary.main' : 'text.secondary',
+                                                transition: 'all 0.25s ease',
                                                 '&:hover': {
-                                                    bgcolor: isSelected ? 'rgba(59,130,246,0.2)' : 'rgba(255,255,255,0.06)',
-                                                    borderColor: isSelected ? '#3b82f6' : 'rgba(255,255,255,0.25)',
-                                                    color: isSelected ? '#60a5fa' : 'rgba(255,255,255,0.7)',
+                                                    bgcolor: isSelected ? 'rgba(59,130,246,0.2)' : 'action.selected',
+                                                    borderColor: isSelected ? 'primary.main' : 'text.disabled',
+                                                    color: isSelected ? '#60a5fa' : 'text.primary',
                                                 },
                                             }}
                                         />
@@ -267,9 +270,9 @@ const EditPostPage = () => {
                             </Box>
                         </Grid>
                         <Grid size={{ xs: 12 }}>
-                            <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.5)', mb: 1, display: 'block', fontWeight: 700 }}>CONTENT</Typography>
+                            <Typography variant="caption" sx={{ color: 'text.secondary', mb: 1, display: 'block', fontWeight: 700 }}>CONTENT</Typography>
 
-                            {flaggedWords.length > 0 && (
+                             {flaggedWords.length > 0 && (
                                 <Box sx={{ mb: 2, p: 2, bgcolor: 'rgba(239, 68, 68, 0.1)', borderLeft: '4px solid #ef4444' }}>
                                     <Typography variant="body2" sx={{ color: '#ef4444', fontWeight: 700 }}>
                                         ⚠️ Offensive content detected: {flaggedWords.join(', ')}
@@ -283,25 +286,26 @@ const EditPostPage = () => {
                             <Box className="quill-container" sx={{ 
                                 '& .ql-container': { 
                                     minHeight: '300px', 
-                                    bgcolor: 'rgba(255,255,255,0.02)',
+                                    bgcolor: 'action.hover',
                                     borderRadius: 0,
-                                    border: '1px solid rgba(255,255,255,0.1) !important',
+                                    border: '1px solid !important',
+                                    borderColor: 'divider !important',
                                     borderTop: 'none !important'
                                 },
                                 '& .ql-editor': {
                                     minHeight: '400px',
                                     fontSize: '1rem',
                                     lineHeight: 1.6,
-                                    color: 'rgba(255,255,255,0.8)'
+                                    color: 'text.primary'
                                 },
                                 '& .ql-toolbar': {
-                                    bgcolor: 'rgba(255,255,255,0.05)',
-                                    borderColor: 'rgba(255,255,255,0.1) !important',
+                                    bgcolor: 'action.selected',
+                                    borderColor: 'divider !important',
                                     borderRadius: 0
                                 },
-                                '& .ql-stroke': { stroke: 'rgba(255,255,255,0.6) !important' },
-                                '& .ql-fill': { fill: 'rgba(255,255,255,0.6) !important' },
-                                '& .ql-picker': { color: 'rgba(255,255,255,0.6) !important' }
+                                '& .ql-stroke': { stroke: 'currentColor !important' },
+                                '& .ql-fill': { fill: 'currentColor !important' },
+                                '& .ql-picker': { color: 'currentColor !important' }
                             }}>
                                 <ReactQuill
                                     theme="snow"
@@ -316,13 +320,14 @@ const EditPostPage = () => {
                         <Grid size={{ xs: 12 }}>
                             <Box
                                 sx={{
-                                    border: '1px dashed rgba(255,255,255,0.1)',
+                                    border: '1px dashed',
+                                    borderColor: 'divider',
                                     borderRadius: 0,
                                     p: 3,
-                                    bgcolor: 'rgba(255,255,255,0.01)',
+                                    bgcolor: 'action.hover',
                                 }}
                             >
-                                <Typography variant="caption" sx={{ color: 'rgba(255,255,255,0.4)', mb: 2, display: 'block', fontWeight: 700 }}>
+                                <Typography variant="caption" sx={{ color: 'text.secondary', mb: 2, display: 'block', fontWeight: 700 }}>
                                     IMAGES (MAX 5)
                                 </Typography>
 
@@ -338,7 +343,8 @@ const EditPostPage = () => {
                                                         width: '100%',
                                                         height: '100%',
                                                         objectFit: 'cover',
-                                                        border: '1px solid rgba(255,255,255,0.1)'
+                                                        border: '1px solid',
+                                                        borderColor: 'divider'
                                                     }}
                                                 />
                                                 <IconButton
@@ -370,7 +376,8 @@ const EditPostPage = () => {
                                                         width: '100%',
                                                         height: '100%',
                                                         objectFit: 'cover',
-                                                        border: '1px solid rgba(255,255,255,0.2)'
+                                                        border: '1px solid',
+                                                        borderColor: 'divider'
                                                     }}
                                                 />
                                                 <IconButton
@@ -407,17 +414,18 @@ const EditPostPage = () => {
                                                         sx={{
                                                             width: '100%',
                                                             height: '100%',
-                                                            border: '1px dashed rgba(255,255,255,0.2)',
+                                                            border: '1px dashed',
+                                                            borderColor: 'text.disabled',
                                                             display: 'flex',
                                                             flexDirection: 'column',
                                                             alignItems: 'center',
                                                             justifyContent: 'center',
                                                             cursor: 'pointer',
-                                                            '&:hover': { borderColor: '#3b82f6', bgcolor: 'rgba(59,130,246,0.05)' }
+                                                            '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(59,130,246,0.05)' }
                                                         }}
                                                     >
                                                         <Upload size={24} color="#3b82f6" />
-                                                        <Typography variant="caption" sx={{ mt: 1, color: 'rgba(255,255,255,0.4)' }}>Add Photo</Typography>
+                                                        <Typography variant="caption" sx={{ mt: 1, color: 'text.secondary' }}>Add Photo</Typography>
                                                     </Box>
                                                 </label>
                                             </Box>
@@ -441,9 +449,9 @@ const EditPostPage = () => {
                                             borderRadius: 0, 
                                             fontWeight: 700, 
                                             textTransform: 'none',
-                                            color: 'rgba(255,255,255,0.5)',
-                                            borderColor: 'rgba(255,255,255,0.15)',
-                                            '&:hover': { borderColor: 'rgba(255,255,255,0.3)', color: '#fff' }
+                                            color: 'text.secondary',
+                                            borderColor: 'divider',
+                                            '&:hover': { borderColor: 'text.disabled', color: 'text.primary' }
                                         }}
                                     >
                                         Update Draft

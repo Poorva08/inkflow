@@ -68,9 +68,39 @@ const Navbar = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setNotifAnchor(null);
-            const postId = typeof notif.postId === 'object' ? notif.postId?._id : notif.postId;
-            const path = `/posts/${postId}${notif.commentId ? `#comment-${notif.commentId}` : ''}`;
-            navigate(path);
+            
+            // Navigate based on notification type
+            let navigationPath = '/dashboard';
+            
+            switch (notif.type) {
+                // Account deletion related notifications
+                case 'approved':
+                case 'rejected':
+                    navigationPath = '/profile';
+                    break;
+                
+                // Post interaction notifications
+                case 'liked':
+                case 'commented':
+                case 'reply':
+                case 'comment_liked':
+                    const postId = typeof notif.postId === 'object' ? notif.postId?._id : notif.postId;
+                    if (postId) {
+                        navigationPath = `/posts/${postId}${notif.commentId ? `#comment-${notif.commentId}` : ''}`;
+                    }
+                    break;
+                
+                // Admin-related notifications
+                case 'pending':
+                case 'reported':
+                    navigationPath = user?.role === 'admin' ? '/admin' : '/profile';
+                    break;
+                
+                default:
+                    navigationPath = '/dashboard';
+            }
+            
+            navigate(navigationPath);
             fetchNotifications();
         } catch (error) {
             console.error('Failed to mark notification as read');

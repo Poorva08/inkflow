@@ -10,6 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import PostCarousel from '../components/PostCarousel';
 import CommentSection from '../components/CommentSection';
 import ReportModal from '../components/ReportModal';
+import { bookmarkAPI } from '../services/api';
 
 const PostDetailPage = () => {
     const { id } = useParams();
@@ -35,13 +36,7 @@ const PostDetailPage = () => {
     const checkBookmarked = async () => {
         if (!user) return;
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.get(
-                `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/check/${id}`,
-                {
-                    headers: { Authorization: `Bearer ${token}` }
-                }
-            );
+            const res = await bookmarkAPI.check(id);
             setBookmarked(res.data.bookmarked);
         } catch (err) { }
     };
@@ -110,14 +105,7 @@ const PostDetailPage = () => {
         setBookmarkAnimating(true);
 
         try {
-            const token = localStorage.getItem('token');
-            const res = await axios.post(
-                `${import.meta.env.VITE_API_URL || 'http://localhost:5001/api'}/bookmarks/toggle/${id}`,
-                {},
-                {
-                    headers: { Authorization: `Bearer ${token}` }
-                }
-            );
+            const res = await bookmarkAPI.toggle(id);
             setBookmarked(res.data.bookmarked);
             toast.success(res.data.bookmarked ? 'Added to bookmarks' : 'Removed from bookmarks');
         } catch (error) {

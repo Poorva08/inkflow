@@ -105,7 +105,7 @@ const AdminDashboard = () => {
 
             if (results[4].status === 'fulfilled') {
                 console.log('Users loaded:', results[4].value.data.length, 'users');
-                setUsers(results[4].value.data);
+                setUsers(results[4].value.data.filter(u => !u.isDeleted));
             } else {
                 console.error('Users failed:', results[4].reason);
                 toast.error('Failed to load users');

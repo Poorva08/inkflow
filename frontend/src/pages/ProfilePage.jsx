@@ -231,7 +231,10 @@ const ProfilePage = () => {
                         {post.isDeleted ? <Chip label="TRASH" color="error" size="small" sx={{ fontWeight: 900, borderRadius: 0 }} /> : getStatusChip(post.status)}
                     </Box>
 
-                    <Box sx={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 1 }}>
+                    <Box 
+                        sx={{ position: 'absolute', top: 12, right: 12, display: 'flex', gap: 1 }}
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         {actions}
                     </Box>
                 </Box>
@@ -348,10 +351,10 @@ const ProfilePage = () => {
                                         post={post}
                                         actions={
                                             <>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: 'primary.main' } }} onClick={() => navigate(`/edit/${post._id}`)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: 'primary.main' } }} onClick={(e) => { e.stopPropagation(); navigate(`/edit/${post._id}`); }}>
                                                     <Edit size={14} />
                                                 </IconButton>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={() => handleDeletePost(post._id)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={(e) => { e.stopPropagation(); handleDeletePost(post._id); }}>
                                                     <Trash2 size={14} />
                                                 </IconButton>
                                             </>
@@ -371,13 +374,13 @@ const ProfilePage = () => {
                                         post={post}
                                         actions={
                                             <>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: 'primary.main' } }} onClick={() => navigate(`/edit/${post._id}`)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: 'primary.main' } }} onClick={(e) => { e.stopPropagation(); navigate(`/edit/${post._id}`); }}>
                                                     <Edit size={14} />
                                                 </IconButton>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#10b981' } }} onClick={() => handlePublishDraft(post._id)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#10b981' } }} onClick={(e) => { e.stopPropagation(); handlePublishDraft(post._id); }}>
                                                     <CheckCircle size={14} />
                                                 </IconButton>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={() => handleDeletePost(post._id)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={(e) => { e.stopPropagation(); handleDeletePost(post._id); }}>
                                                     <Trash2 size={14} />
                                                 </IconButton>
                                             </>
@@ -394,7 +397,7 @@ const ProfilePage = () => {
                                         key={post._id}
                                         post={post}
                                         actions={
-                                            <IconButton size="small" sx={{ bgcolor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', '&:hover': { bgcolor: '#ef4444', color: '#fff' } }} onClick={() => handleRemoveBookmark(post._id)}>
+                                            <IconButton size="small" sx={{ bgcolor: 'rgba(239, 68, 68, 0.1)', color: '#ef4444', '&:hover': { bgcolor: '#ef4444', color: '#fff' } }} onClick={(e) => { e.stopPropagation(); handleRemoveBookmark(post._id); }}>
                                                 <Trash2 size={14} />
                                             </IconButton>
                                         }
@@ -411,10 +414,10 @@ const ProfilePage = () => {
                                         post={post}
                                         actions={
                                             <>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#10b981' } }} onClick={() => handleRestorePost(post._id)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#10b981' } }} onClick={(e) => { e.stopPropagation(); handleRestorePost(post._id); }}>
                                                     <RotateCcw size={14} />
                                                 </IconButton>
-                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={() => handleDeletePost(post._id, true)}>
+                                                <IconButton size="small" sx={{ bgcolor: 'rgba(0,0,0,0.5)', color: '#fff', '&:hover': { bgcolor: '#ef4444' } }} onClick={(e) => { e.stopPropagation(); handleDeletePost(post._id, true); }}>
                                                     <Trash2 size={14} />
                                                 </IconButton>
                                             </>
