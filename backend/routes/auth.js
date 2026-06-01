@@ -12,12 +12,20 @@ const validateEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 // ─── AUTH HANDLERS ───
 const sendOTP = async (req, res) => {
+    // DELETED ACCOUNT RE-REGISTRATION:
+    // Users can re-register with same email if their previous account is deleted
+    // Only check for active users (isDeleted: false)
     const { email } = req.body;
     const normalizedEmail = email?.toLowerCase().trim();
     if (!validateEmail(normalizedEmail)) return res.status(400).json({ message: 'Invalid email format' });
     try {
-        const user = await User.findOne({ email: normalizedEmail });
-        if (user && user.isVerified) return res.status(400).json({ message: 'User already exists and is verified' });
+        const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
+        // Allow OTP generation if:
+        // 1. No active user exists with this email, OR
+        // 2. User exists but not yet verified
+        if (user && user.isVerified) {
+            return res.status(400).json({ message: 'User already exists and is verified' });
+        }
         const otp = generateOTP();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
         await OTP.findOneAndUpdate({ email: normalizedEmail }, { otp, expiresAt }, { upsert: true, new: true });
@@ -54,8 +62,15 @@ const register = async (req, res) => {
         if (!normalizedEmail || !validateEmail(normalizedEmail)) return res.status(400).json({ message: 'Invalid email format' });
         const otpRecord = await OTP.findOne({ email: normalizedEmail, otp });
         if (!otpRecord || new Date() > otpRecord.expiresAt) return res.status(400).json({ message: 'Invalid or expired OTP' });
-        const existingEmailUser = await User.findOne({ email: normalizedEmail });
-        if (existingEmailUser) return res.status(400).json({ message: 'Email already taken' });
+        
+        // Check if email is already taken by an ACTIVE user only
+        const existingEmailUser = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
+        if (existingEmailUser) {
+            return res.status(400).json({ message: 'Email already taken' });
+        }
+        
+        // Allow registration with same email if previous account is deleted
+        // Old deleted account remains unchanged, new account created separately
         const hashedPassword = await bcrypt.hash(password, 10);
         const user = new User({
             name, email: normalizedEmail, password: hashedPassword, isVerified: true
@@ -77,11 +92,9 @@ const login = async (req, res) => {
     const normalizedEmail = email?.toLowerCase().trim();
     if (!validateEmail(normalizedEmail)) return res.status(400).json({ message: 'Invalid email format' });
     try {
-        const user = await User.findOne({ email: normalizedEmail });
+        // Only check for active users (isDeleted is not true)
+        const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
         if (!user) return res.status(400).json({ message: 'Invalid credentials' });
-        if (user.isDeleted || user.deletionRequest?.status === 'approved') {
-            return res.status(403).json({ message: 'Your account has been deleted and cannot be used to log in' });
-        }
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) return res.status(400).json({ message: 'Invalid credentials' });
         if (!process.env.JWT_SECRET) {
@@ -104,7 +117,8 @@ const forgotPassword = async (req, res) => {
     const normalizedEmail = email?.toLowerCase().trim();
     if (!validateEmail(normalizedEmail)) return res.status(400).json({ message: 'Invalid email format' });
     try {
-        const user = await User.findOne({ email: normalizedEmail });
+        // Only check for active users
+        const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
         if (!user) return res.status(404).json({ message: 'User not found' });
         const otp = generateOTP();
         const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
@@ -122,7 +136,8 @@ const resetPassword = async (req, res) => {
     try {
         const otpRecord = await OTP.findOne({ email: normalizedEmail, otp });
         if (!otpRecord || new Date() > otpRecord.expiresAt) return res.status(400).json({ message: 'Invalid or expired OTP' });
-        const user = await User.findOne({ email: normalizedEmail });
+        // Only check for active users
+        const user = await User.findOne({ email: normalizedEmail, isDeleted: { $ne: true } });
         if (!user) return res.status(404).json({ message: 'User not found' });
         user.password = await bcrypt.hash(password, 10);
         await user.save();

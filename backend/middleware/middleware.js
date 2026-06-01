@@ -12,10 +12,10 @@ const authMiddleware = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         console.log('JWT decoded:', decoded);
         const User = require('../models/User');
-        const user = await User.findById(decoded.id).select('name role isDeleted deletedAt deletionRequest');
-        console.log('User found:', user ? { id: user._id, name: user.name, role: user.role, isDeleted: user.isDeleted, deletionStatus: user.deletionRequest?.status } : null);
+        const user = await User.findById(decoded.id).select('name role isDeleted deletedAt originalEmail');
+        console.log('User found:', user ? { id: user._id, name: user.name, role: user.role, isDeleted: user.isDeleted } : null);
         if (!user) return res.status(401).json({ message: 'User no longer exists' });
-        if (user.isDeleted || user.deletionRequest?.status === 'approved') {
+        if (user.isDeleted) {
             return res.status(403).json({ message: 'Your account has been deleted and is no longer accessible' });
         }
         req.user = { id: user._id.toString(), name: user.name, role: user.role };

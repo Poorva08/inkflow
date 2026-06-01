@@ -86,6 +86,50 @@ mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/inkflow')
         } catch (err) {
             console.log('Banned word seeding skipped:', err.message);
         }
+
+        // One-time migration: Fix soft-deleted users email addresses and indexes
+        try {
+            const userCol = mongoose.connection.db.collection('users');
+            
+            // 1. Migrate deleted users whose email was not updated to deleted__ format
+            const deletedUsersToFix = await userCol.find({
+                isDeleted: true,
+                email: { $not: /^deleted__/ }
+            }).toArray();
+
+            if (deletedUsersToFix.length > 0) {
+                console.log(`Found ${deletedUsersToFix.length} soft-deleted users with original emails. Migrating...`);
+                for (const u of deletedUsersToFix) {
+                    await userCol.updateOne(
+                        { _id: u._id },
+                        { 
+                            $set: { 
+                                originalEmail: u.email,
+                                email: `deleted__${u._id}@deleted.local` 
+                            }
+                        }
+                    );
+                }
+                console.log('Successfully updated soft-deleted user email formats.');
+            }
+
+            // 2. Drop the old email_1 index so the new partial index can be created
+            const indexes = await userCol.indexes();
+            const hasEmailIndex = indexes.some(idx => idx.name === 'email_1');
+            if (hasEmailIndex) {
+                console.log('Dropping old global unique index: email_1');
+                await userCol.dropIndex('email_1');
+                console.log('Old index dropped. Re-syncing indexes...');
+                
+                // Trigger mongoose to recreate the indexes
+                const User = require('./models/User');
+                await User.cleanIndexes(); // Clean any obsolete ones
+                await User.createIndexes(); // Create new partial index
+                console.log('Mongoose index synchronization complete.');
+            }
+        } catch (err) {
+            console.log('User index and email migration skipped:', err.message);
+        }
     })
     .catch(err => console.log('DB Connection Error:', err));
 

@@ -43,7 +43,7 @@ const createPost = async (req, res) => {
         await newPost.save();
         if (newPost.status === 'pending') {
             await notifyAdmins({
-                senderId: req.user.id, postId: newPost._id, message: `New post pending approval: "${newPost.title}"`
+                senderId: req.user.id, postId: newPost._id, message: `Post submitted by "${req.user.name}"`
             });
         }
         res.status(201).json({ message: 'Post created successfully', post: newPost });
@@ -134,6 +134,12 @@ const likePost = async (req, res) => {
         if (!post) return res.status(404).json({ message: 'Post not found' });
         if (post.likes.includes(req.user.id)) {
             post.likes = post.likes.filter(id => id.toString() !== req.user.id);
+            await Notification.findOneAndDelete({
+                recipient: post.author,
+                sender: req.user.id,
+                type: 'liked',
+                postId: post._id
+            });
         } else {
             post.likes.push(req.user.id);
             if (post.author.toString() !== req.user.id) {
@@ -150,20 +156,6 @@ const likePost = async (req, res) => {
     }
 };
 
-const bookmarkPost = async (req, res) => {
-    try {
-        const user = await User.findById(req.user.id);
-        if (user.bookmarks.includes(req.params.id)) {
-            user.bookmarks = user.bookmarks.filter(id => id.toString() !== req.params.id);
-        } else {
-            user.bookmarks.push(req.params.id);
-        }
-        await user.save();
-        res.status(200).json({ message: 'Bookmark updated', bookmarks: user.bookmarks });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error: error.message });
-    }
-};
 
 const getMyPosts = async (req, res) => {
     try {
@@ -240,7 +232,7 @@ const updatePost = async (req, res) => {
         await post.save();
         if (post.status === 'pending' && previousStatus !== 'pending' && req.user.role !== 'admin') {
             await notifyAdmins({
-                senderId: req.user.id, postId: post._id, message: `Post submitted for review: "${post.title}"`
+                senderId: req.user.id, postId: post._id, message: `Post submitted by "${req.user.name}"`
             });
         }
         res.status(200).json({ message: 'Post updated successfully', post });
@@ -306,7 +298,6 @@ router.get('/user/trash', authMiddleware, getTrashPosts);
 router.post('/', authMiddleware, upload.array('images', 5), smartFilter, createPost);
 router.put('/:id', authMiddleware, upload.array('images', 5), smartFilter, updatePost);
 router.post('/like/:id', authMiddleware, likePost);
-router.post('/bookmark/:id', authMiddleware, bookmarkPost);
 router.put('/restore/:id', authMiddleware, restorePost);
 router.delete('/delete/:id', authMiddleware, deletePostByUser);
 router.delete('/permanent/:id', authMiddleware, permanentlyDeletePost);

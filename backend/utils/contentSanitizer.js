@@ -11,7 +11,8 @@ const anonymizeUser = (user) => {
 
 const sanitizeAuthor = (author) => {
     if (!author) return author;
-    if (author.isDeleted || author.deletionRequest?.status === 'approved') {
+    // Show "Deleted User" for deleted accounts
+    if (author.isDeleted) {
         return {
             _id: author._id,
             name: 'Deleted User',

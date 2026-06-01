@@ -102,7 +102,8 @@ const getAdminDashboardStats = async (req, res) => {
         const pendingPosts = await Post.countDocuments({ status: 'pending', isDeleted: false });
         const approvedPosts = await Post.countDocuments({ status: 'approved', isDeleted: false });
         const flaggedPosts = await Post.countDocuments({ isFlagged: true, isDeleted: false });
-        const totalUsers = await User.countDocuments({});
+        // Count only active users
+        const totalUsers = await User.countDocuments({ isDeleted: false });
         res.status(200).json({ totalPosts, pendingPosts, approvedPosts, flaggedPosts, totalUsers });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
@@ -111,7 +112,7 @@ const getAdminDashboardStats = async (req, res) => {
 
 const getUsers = async (req, res) => {
     try {
-        const users = await User.find({})
+        const users = await User.find({ isDeleted: { $ne: true } })
             .sort({ createdAt: -1 })
             .select('name email role isDeleted deletedAt deletionRequest createdAt avatar');
         res.status(200).json(users);
@@ -125,6 +126,10 @@ const approveDeletionRequest = async (req, res) => {
         const user = await User.findById(req.params.id);
         if (!user) return res.status(404).json({ message: 'User not found' });
 
+        // Archive original email and set deleted email
+        user.originalEmail = user.email;
+        user.email = `deleted__${user._id}@deleted.local`;
+        
         user.deletionRequest = {
             status: 'approved',
             requestedAt: user.deletionRequest?.requestedAt || new Date(),
@@ -173,6 +178,10 @@ const softDeleteUser = async (req, res) => {
         const user = await User.findById(req.params.id);
         if (!user) return res.status(404).json({ message: 'User not found' });
 
+        // Archive original email and set deleted email
+        user.originalEmail = user.email;
+        user.email = `deleted__${user._id}@deleted.local`;
+        
         user.isDeleted = true;
         user.deletedAt = new Date();
         user.deletionRequest = {

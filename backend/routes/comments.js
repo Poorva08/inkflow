@@ -59,6 +59,12 @@ const toggleLike = async (req, res) => {
         const isLiked = comment.likes.includes(userId);
         if (isLiked) {
             comment.likes = comment.likes.filter(id => id.toString() !== userId);
+            await Notification.findOneAndDelete({
+                recipient: comment.author,
+                sender: userId,
+                type: 'comment_liked',
+                commentId: comment._id
+            });
         } else {
             comment.likes.push(userId);
             comment.dislikes = comment.dislikes.filter(id => id.toString() !== userId);
@@ -99,6 +105,7 @@ const deleteCommentRecursive = async (commentId) => {
     const replies = await Comment.find({ parentComment: commentId });
     for (const reply of replies) await deleteCommentRecursive(reply._id);
     await Comment.findByIdAndDelete(commentId);
+    await Notification.deleteMany({ commentId });
 };
 
 const deleteComment = async (req, res) => {
