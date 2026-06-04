@@ -106,22 +106,31 @@ const getPostById = async (req, res) => {
         const post = await Post.findById(req.params.id)
             .populate('author', 'name avatar isDeleted deletionRequest').populate('likes', 'name');
         if (!post || post.isDeleted) return res.status(404).json({ message: 'Post not found' });
+
+        const token = req.header('Authorization')?.split(' ')[1];
+        let viewer = null;
+        if (token) {
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                viewer = await User.findById(decoded.id).select('role');
+            } catch (err) {}
+        }
+
+        const authorId = post.author?._id?.toString();
+        const viewerId = viewer?._id?.toString();
+        const isAuthor = Boolean(viewerId && viewerId === authorId);
+        const isAdmin = viewer?.role === 'admin';
+
         if (post.status !== 'approved') {
-            const token = req.header('Authorization')?.split(' ')[1];
-            let canView = false;
-            if (token) {
-                try {
-                    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-                    const user = await User.findById(decoded.id);
-                    if (user && (user._id.toString() === post.author._id.toString() || user.role === 'admin')) {
-                        canView = true;
-                    }
-                } catch (err) {}
-            }
+            const canView = isAuthor || isAdmin;
             if (!canView) return res.status(403).json({ message: 'Post not available' });
         }
-        post.views += 1;
-        await post.save();
+
+        if (post.status === 'approved' && !isAuthor && !isAdmin) {
+            post.views += 1;
+            await post.save();
+        }
+
         res.status(200).json(sanitizePost(post));
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });

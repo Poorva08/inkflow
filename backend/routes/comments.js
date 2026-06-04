@@ -4,6 +4,7 @@ const Comment = require('../models/Comment');
 const Post = require('../models/Post');
 const Notification = require('../models/Notification');
 const User = require('../models/User');
+const Report = require('../models/Report');
 const { sanitizeComment } = require('../utils/contentSanitizer');
 
 const router = express.Router();
@@ -106,6 +107,10 @@ const deleteCommentRecursive = async (commentId) => {
     for (const reply of replies) await deleteCommentRecursive(reply._id);
     await Comment.findByIdAndDelete(commentId);
     await Notification.deleteMany({ commentId });
+    await Report.updateMany(
+        { targetId: commentId, status: 'pending' },
+        { status: 'resolved' }
+    );
 };
 
 const deleteComment = async (req, res) => {

@@ -43,6 +43,22 @@ const getReports = async (req, res) => {
             .populate({ path: 'targetId', refPath: 'targetTypeModel', select: 'title content author post isDeleted', populate: { path: 'author', select: 'name avatar isDeleted deletionRequest' } })
             .sort({ createdAt: -1 });
 
+        const orphanedPendingReportIds = reports
+            .filter((report) => report.status === 'pending' && !report.targetId)
+            .map((report) => report._id);
+
+        if (orphanedPendingReportIds.length > 0) {
+            await Report.updateMany(
+                { _id: { $in: orphanedPendingReportIds } },
+                { status: 'resolved' }
+            );
+            reports.forEach((report) => {
+                if (orphanedPendingReportIds.some((id) => id.equals(report._id))) {
+                    report.status = 'resolved';
+                }
+            });
+        }
+
         const sanitizedReports = reports.map((report) => {
             if (report.targetType === 'post' && report.targetId) {
                 report.targetId = sanitizePost(report.targetId);
@@ -74,13 +90,17 @@ const deleteReportedContent = async (req, res) => {
     try {
         const report = await Report.findById(req.params.id);
         if (!report) return res.status(404).json({ message: 'Report not found' });
+        const targetId = report.targetId;
+        const targetTypeModel = report.targetTypeModel;
         if (report.targetType === 'post') {
-            await Post.findByIdAndDelete(report.targetId);
+            await Post.findByIdAndDelete(targetId);
         } else {
-            await Comment.findByIdAndDelete(report.targetId);
+            await Comment.findByIdAndDelete(targetId);
         }
-        report.status = 'resolved';
-        await report.save();
+        await Report.updateMany(
+            { targetId, targetTypeModel, status: 'pending' },
+            { status: 'resolved' }
+        );
         res.status(200).json({ message: 'Content deleted and report resolved' });
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });

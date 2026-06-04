@@ -23,13 +23,14 @@ const getTrendDates = () => {
 const getUserAnalytics = async (req, res) => {
     try {
         const userId = new mongoose.Types.ObjectId(req.user.id);
+        const approvedPostMatch = { author: userId, isDeleted: false, status: 'approved' };
         const postsSummary = await Post.aggregate([
             { $match: { author: userId, isDeleted: false } },
             { $group: { _id: '$status', count: { $sum: 1 } } }
         ]);
         const totalPosts = postsSummary.reduce((acc, curr) => acc + curr.count, 0);
         const postEngagement = await Post.aggregate([
-            { $match: { author: userId, isDeleted: false } },
+            { $match: approvedPostMatch },
             {
                 $project: {
                     likes: { $size: '$likes' },
@@ -47,12 +48,17 @@ const getUserAnalytics = async (req, res) => {
             }
         ]);
         const stats = postEngagement[0] || { totalLikes: 0, totalViews: 0, totalChars: 0 };
-        const userPostIds = await Post.find({ author: userId, isDeleted: false }).distinct('_id');
+        const userPostIds = await Post.find(approvedPostMatch).distinct('_id');
         const commentsReceived = await Comment.countDocuments({ post: { $in: userPostIds } });
-        const topPost = await Post.findOne({ author: userId, isDeleted: false })
-            .sort({ 'likes.length': -1, views: -1 }).select('title views likes createdAt category').limit(1);
+        const [topPost] = await Post.aggregate([
+            { $match: approvedPostMatch },
+            { $addFields: { likesCount: { $size: '$likes' } } },
+            { $sort: { likesCount: -1, views: -1, createdAt: -1 } },
+            { $limit: 1 },
+            { $project: { title: 1, views: 1, likes: 1, createdAt: 1, category: 1, status: 1 } }
+        ]);
         const categoryDist = await Post.aggregate([
-            { $match: { author: userId, isDeleted: false } },
+            { $match: approvedPostMatch },
             { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
             { $group: { _id: '$category', count: { $sum: 1 } } },
             { $sort: { count: -1 } }
@@ -105,6 +111,20 @@ const getAdminAnalytics = async (req, res) => {
         const reportsSummary = await Report.aggregate([
             { $group: { _id: '$status', count: { $sum: 1 } } }
         ]);
+        const [pendingReportsSummary] = await Report.aggregate([
+            { $match: { status: 'pending' } },
+            { $lookup: { from: 'posts', localField: 'targetId', foreignField: '_id', as: 'postTarget' } },
+            { $lookup: { from: 'comments', localField: 'targetId', foreignField: '_id', as: 'commentTarget' } },
+            {
+                $match: {
+                    $or: [
+                        { targetTypeModel: 'Post', 'postTarget.0': { $exists: true }, 'postTarget.isDeleted': { $ne: true } },
+                        { targetTypeModel: 'Comment', 'commentTarget.0': { $exists: true } }
+                    ]
+                }
+            },
+            { $count: 'count' }
+        ]);
         const flaggedPosts = await Post.countDocuments({ isFlagged: true });
         const reportTypes = await Report.aggregate([
             { $group: { _id: '$targetType', count: { $sum: 1 } } }
@@ -139,7 +159,10 @@ const getAdminAnalytics = async (req, res) => {
             platform: {
                 totalUsers, totalPosts, totalComments: await Comment.countDocuments(),
                 postsByStatus: Object.fromEntries(postsByStatus.map(s => [s._id, s.count])),
-                reportsByStatus: Object.fromEntries(reportsSummary.map(s => [s._id, s.count])),
+                reportsByStatus: {
+                    ...Object.fromEntries(reportsSummary.map(s => [s._id, s.count])),
+                    pending: pendingReportsSummary?.count || 0
+                },
             },
             moderation: {
                 flaggedPosts,

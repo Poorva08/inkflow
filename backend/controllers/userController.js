@@ -32,7 +32,17 @@ const getNotifications = async (req, res) => {
         const notifications = await Notification.find({ recipient: req.user.id })
             .populate('sender', 'name avatar').populate('postId', 'title')
             .sort({ createdAt: -1 }).limit(20);
-        res.status(200).json(notifications);
+        const formattedNotifications = notifications.map((notification) => {
+            const item = notification.toObject();
+            const postTitle = item.postId?.title;
+
+            if (postTitle && item.type === 'approved') {
+                item.message = `Your post "${postTitle}" has been approved!`;
+            }
+
+            return item;
+        });
+        res.status(200).json(formattedNotifications);
     } catch (error) {
         res.status(500).json({ message: 'Server error', error: error.message });
     }
