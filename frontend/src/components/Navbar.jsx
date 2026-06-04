@@ -118,6 +118,16 @@ const Navbar = () => {
         }
     };
 
+    const getNotificationMessage = (notification) => {
+        const postTitle = typeof notification.postId === 'object' ? notification.postId?.title : '';
+
+        if (notification.type === 'approved' && postTitle) {
+            return `Your post "${postTitle}" has been approved!`;
+        }
+
+        return notification.message?.replace('undefined', notification.sender?.name || 'Someone');
+    };
+
     const unreadCount = notifications.filter(n => !n.isRead).length;
 
     return (
@@ -281,7 +291,7 @@ const Navbar = () => {
                                                         </Avatar>
                                                         <Box sx={{ flex: 1 }}>
                                                             <Typography variant="body2" sx={{ fontWeight: n.isRead ? 500 : 700, color: 'text.primary', lineHeight: 1.3 }}>
-                                                                {n.message?.replace('undefined', n.sender?.name || 'Someone')}
+                                                                {getNotificationMessage(n)}
                                                             </Typography>
                                                             <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', mt: 0.5 }}>
                                                                 {formatRelativeTime(n.createdAt)}

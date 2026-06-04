@@ -214,7 +214,7 @@ const UserAnalytics = () => {
                     </motion.div>
                 </Grid>
 
-                {data.topPost && (
+                {data.topPost?.status === 'approved' && (
                     <Grid size={{ xs: 12 }}>
                         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.7 }}>
                             <GlassCard sx={{ 

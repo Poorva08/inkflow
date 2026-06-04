@@ -8,6 +8,12 @@ import { useLocation } from 'react-router-dom';
 import ReportModal from './ReportModal';
 import { formatRelativeTime } from '../utils/dateUtils';
 
+const getId = (value) => {
+    if (!value) return '';
+    if (typeof value === 'string') return value;
+    return String(value._id || value.id || value);
+};
+
 const CommentItem = ({ comment, allComments, onReply, onLike, onDislike, onDelete, depth = 0 }) => {
     const { user } = useAuth();
     const [isReporting, setIsReporting] = useState(false);
@@ -16,8 +22,11 @@ const CommentItem = ({ comment, allComments, onReply, onLike, onDislike, onDelet
     const commentRef = useRef(null);
     const location = useLocation();
 
-    const hasLiked = comment.likes?.includes(user?.id);
-    const hasDisliked = comment.dislikes?.includes(user?.id);
+    const currentUserId = getId(user);
+    const authorId = getId(comment.author);
+    const canDelete = Boolean(currentUserId && currentUserId === authorId) || user?.role === 'admin';
+    const hasLiked = comment.likes?.some(id => getId(id) === currentUserId);
+    const hasDisliked = comment.dislikes?.some(id => getId(id) === currentUserId);
 
     useEffect(() => {
         if (location.hash === `#comment-${comment._id}`) {
@@ -80,7 +89,7 @@ const CommentItem = ({ comment, allComments, onReply, onLike, onDislike, onDelet
                             </Typography>
                         </Box>
                         <Box sx={{ display: 'flex', gap: 0.5 }}>
-                            {(user?.id === comment.author?._id || user?.role === 'admin') && (
+                            {canDelete && (
                                 <IconButton size="small" onClick={() => onDelete(comment._id)} sx={{ color: 'text.disabled', '&:hover': { color: '#ef4444' } }}>
                                     <Trash2 size={14} />
                                 </IconButton>

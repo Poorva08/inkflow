@@ -180,6 +180,8 @@ const PostDetailPage = () => {
 
     if (!post) return null;
 
+    const isApprovedPost = post.status === 'approved';
+
     return (
         <GlobalBackground>
             <Toaster />
@@ -336,19 +338,21 @@ const PostDetailPage = () => {
                     </Box>
 
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 0.7,
-                                color: 'text.secondary',
-                            }}
-                        >
-                            <Eye size={15} />
-                            <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
-                                {formatCount(post.views || 0)}
-                            </Typography>
-                        </Box>
+                        {isApprovedPost && (
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 0.7,
+                                    color: 'text.secondary',
+                                }}
+                            >
+                                <Eye size={15} />
+                                <Typography sx={{ fontSize: '0.82rem', fontWeight: 600 }}>
+                                    {formatCount(post.views || 0)}
+                                </Typography>
+                            </Box>
+                        )}
 
                         <Box
                             sx={{
@@ -388,7 +392,10 @@ const PostDetailPage = () => {
                         color: 'text.primary',
                         lineHeight: 1.6,
                         fontSize: { xs: '1rem', md: '1.08rem' },
-                        overflowWrap: 'break-word',
+                        whiteSpace: 'normal',
+                        wordBreak: 'normal',
+                        overflowWrap: 'normal',
+                        hyphens: 'manual',
                         letterSpacing: '0.01em',
                         border: '1px solid',
                         borderColor: 'divider',
@@ -463,6 +470,7 @@ const PostDetailPage = () => {
                         '& a': {
                             color: '#3b82f6',
                             textDecoration: 'none',
+                            overflowWrap: 'anywhere',
                             '&:hover': {
                                 textDecoration: 'underline',
                             },
@@ -608,30 +616,32 @@ const PostDetailPage = () => {
                             </Box>
 
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: 1,
-                                        py: 1.2,
-                                        px: 2.5,
-                                        borderRadius: '12px',
-                                        bgcolor: 'background.paper',
-                                        border: '1px solid',
-                                        borderColor: 'divider',
-                                    }}
-                                >
-                                    <Eye size={17} color="action.active" strokeWidth={2} sx={{ opacity: 0.6 }} />
-                                    <Typography
+                                {isApprovedPost && (
+                                    <Box
                                         sx={{
-                                            fontWeight: 700,
-                                            color: 'text.secondary',
-                                            fontSize: '0.85rem',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: 1,
+                                            py: 1.2,
+                                            px: 2.5,
+                                            borderRadius: '12px',
+                                            bgcolor: 'background.paper',
+                                            border: '1px solid',
+                                            borderColor: 'divider',
                                         }}
                                     >
-                                        {formatCount(post.views || 0)} {post.views === 1 ? 'View' : 'Views'}
-                                    </Typography>
-                                </Box>
+                                        <Eye size={17} color="action.active" strokeWidth={2} sx={{ opacity: 0.6 }} />
+                                        <Typography
+                                            sx={{
+                                                fontWeight: 700,
+                                                color: 'text.secondary',
+                                                fontSize: '0.85rem',
+                                            }}
+                                        >
+                                            {formatCount(post.views || 0)} {post.views === 1 ? 'View' : 'Views'}
+                                        </Typography>
+                                    </Box>
+                                )}
 
                                 <Tooltip title="Report this post" arrow>
                                     <IconButton
@@ -657,10 +667,12 @@ const PostDetailPage = () => {
                                 <Heart size={18} fill={post.likes?.length > 0 ? '#ef4444' : 'none'} color={post.likes?.length > 0 ? '#ef4444' : 'currentColor'} />
                                 <Typography sx={{ fontWeight: 800 }}>{formatCount(post.likes?.length || 0)} Likes</Typography>
                             </Box>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
-                                <Eye size={18} />
-                                <Typography sx={{ fontWeight: 800 }}>{formatCount(post.views || 0)} Views</Typography>
-                            </Box>
+                            {isApprovedPost && (
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'text.secondary' }}>
+                                    <Eye size={18} />
+                                    <Typography sx={{ fontWeight: 800 }}>{formatCount(post.views || 0)} Views</Typography>
+                                </Box>
+                            )}
                         </Box>
                     )}
 

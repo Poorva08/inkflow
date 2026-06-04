@@ -23,7 +23,8 @@ const AdminDashboard = () => {
     const [activeTab, setActiveTab] = useState(0);
     const [confirmDialog, setConfirmDialog] = useState({ open: false, title: '', message: '', action: null, userId: null, userName: '' });
 
-    const pendingReports = reports.filter((report) => report.status === 'pending' && report.targetId && !report.targetId.isDeleted);
+    const isActionableReport = (report) => report.status === 'pending' && report.targetId && !report.targetId.isDeleted;
+    const pendingReports = reports.filter(isActionableReport);
 
     const stripHtml = (html) => {
         if (!html) return '';
@@ -391,8 +392,8 @@ const AdminDashboard = () => {
                                     [1, 2, 3].map(i => (
                                         <TableRow key={i}><TableCell colSpan={5}><Skeleton height={50} /></TableCell></TableRow>
                                     ))
-                                ) : pendingReports.filter(r => r.targetId && !r.targetId.isDeleted).length > 0 ? (
-                                    pendingReports.filter(r => r.targetId && !r.targetId.isDeleted).map((report) => (
+                                ) : pendingReports.length > 0 ? (
+                                    pendingReports.map((report) => (
                                         <TableRow key={report._id} sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
                                             <TableCell>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -436,9 +437,9 @@ const AdminDashboard = () => {
                                                             <XCircle size={16} />
                                                         </IconButton>
                                                     </Tooltip>
-                                                    <Tooltip title="Mark Resolved">
-                                                        <IconButton size="small" color="success" onClick={() => handleReportAction(report._id, 'resolved')}>
-                                                            <CheckCircle size={16} />
+                                                    <Tooltip title="Delete Reported Content">
+                                                        <IconButton size="small" color="error" onClick={() => handleReportAction(report._id, 'delete')}>
+                                                            <Trash2 size={16} />
                                                         </IconButton>
                                                     </Tooltip>
                                                 </Box>

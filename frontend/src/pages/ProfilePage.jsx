@@ -269,7 +269,7 @@ const ProfilePage = () => {
                                 {post.isDeleted ? formatRelativeTime(post.deletedAt) : new Date(post.createdAt).toLocaleDateString()}
                             </Typography>
                         </Box>
-                        {!post.isDeleted && post.views !== undefined && (
+                        {!post.isDeleted && post.status === 'approved' && post.views !== undefined && (
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'text.secondary' }}>
                                 <Eye size={12} />
                                 <Typography variant="caption">{post.views}</Typography>
