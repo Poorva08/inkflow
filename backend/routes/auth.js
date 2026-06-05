@@ -77,7 +77,7 @@ const register = async (req, res) => {
         });
         await user.save();
         await OTP.deleteOne({ email: normalizedEmail });
-        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '365d' });
+        const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '1d' });
         res.status(201).json({
             message: 'User registered successfully', token,
             user: { id: user._id, name: user.name, email: user.email, role: user.role }
